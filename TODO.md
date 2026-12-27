@@ -1,17 +1,22 @@
 # Pendientes — Arepera Rush
 
 ## Arte & Pulido Visual
-- [ ] Generar ilustraciones 2.5D HD con el generador de imágenes para las **arepas con ingredientes al azar / simples** (*Solo Pollo, Solo Carne, Solo Queso, Mixta, Tajada con Queso* y arepa abierta HD con rellenos pintados a mano) al nivel de *Catira* y *Pabellón*, apenas vuelva la cuota de generación de imágenes.
-- [ ] Generar los 4 sprites WebP HD restantes de ingredientes cuando se reinicie la cuota (`ing-aguacate.webp`, `ing-caraotas.webp`, `ing-tajadas.webp`, `ing-guasacaca.webp`) para reemplazar los 4 SVG 2.5D actuales.
-- [ ] Agregar animaciones/partículas extra al servir (monedas saltando, vapor dinámico en la arepa recién salida del budare).
+- [x] 8/8 iconos de ingredientes en 2.5D HD WebP (`carne, pollo, quesoAmarillo, quesoBlanco, aguacate, caraotas, tajadas, guasacaca`).
+- [x] 7/7 personajes venezolanos en 2.5D HD WebP (`pana, oficinista, rumbero, maracucho, influencer, delivery, vivo`).
+- [x] Tequeños, Malta, Papelón, Bowl de Masa, Budare, 3 escenarios y 10 arepas HD (`abierta, carne, pollo, mixta, pelua, reina, domino, catira, sifrina, pabellon`).
+- [ ] Generar las últimas arepas simples/combinadas en WebP HD cuando se reinicie la cuota (`Tajada con Queso`, `Solo Queso Blanco`, `Solo Queso Amarillo`, `Carne con Queso`, `Pollo con Queso`, y una arepa `Al Gusto` variada).
 - [ ] Música de fondo opcional (ritmo criollo/cuatro alegre loopeado con control independiente de SFX).
 
 ## Fase 2 — Viralidad & Retención
-- [ ] Ranking real en vivo por ciudad/estado (**Caracas vs. Maracaibo vs. Valencia vs. Mérida vs. Diáspora**) usando Supabase o Firebase.
-- [ ] **Reto Diario** con semilla fija por fecha (mismos clientes y eventos para todos hoy).
-- [ ] Nuevas recetas y estaciones (Empanadas, Perros Calientes, Jugo de Parchita, Frescolita).
-- [ ] Eventos adicionales "Modo Venezuela" (*Palo de agua*, *Hora del juego Leones vs. Magallanes*).
+- [x] Modo Campaña progresivo (6 días con metas, estrellas y recompensas).
+- [x] Reto Diario determinístico con 7 reglas locas ("El Beta del Día").
+- [x] Estación #2: Freidora de Tequeños + mejora Freidora Turbo + TV con Béisbol visible en ventana.
+- [x] Nuevos clientes y eventos: El Delivery, El Vivo del Fiado, Palo de Agua y Caracas vs. Magallanes.
+- [x] Álbum Coleccionable "Sabores de Venezuela" (14 cartas) y Guerra de Ciudades (lista para Supabase).
+- [ ] Conectar proyecto real de **Supabase** en `src/leaderboard.js` para ranking global en tiempo real entre todos los jugadores.
+- [ ] Agregar PWA (`manifest.json` + service worker) para instalación en 1 toque en Android/iOS.
 
-## Monetización
-- [ ] Anuncios con recompensa (revivir 1 vida o duplicar monedas del turno) para tráfico local.
-- [ ] Tienda cosmética / Pase de temporada con Stripe (diáspora) + Binance Pay / Zinli / Pago Móvil (local).
+## Monetización & Publicación
+- [ ] Dominio propio (`areperarush.com` o similar) + páginas legales (Privacidad / Términos).
+- [ ] Compras in-game en Web con Stripe / LemonSqueezy (y opción local Binance Pay / Zinli).
+- [ ] Empaquetar a Android con **Capacitor** + **Google AdMob** (Videos con Recompensa) + **Google Play Billing**.

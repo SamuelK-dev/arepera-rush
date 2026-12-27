@@ -409,13 +409,13 @@ export const ALBUM_CARDS = [
   { id: 'recipe_catira', title: 'La Catira', category: 'Receta', icon: './assets/arepa-catira.webp', desc: 'Pollo mechado con queso amarillo — favorita de toda la vida.' },
   { id: 'recipe_sifrina', title: 'La Sifrina', category: 'Receta', icon: './assets/arepa-sifrina.webp', desc: 'Una Reina Pepiada con extra de queso amarillo para lucirse.' },
   { id: 'recipe_pabellon', title: 'La Pabellón', category: 'Receta', icon: './assets/arepa-pabellon.webp', desc: 'El plato nacional completo metido dentro de una arepa dorada.' },
-  { id: 'item_tequenos', title: 'Tequeños Crujientes', category: 'Estación', emoji: '🧀', desc: 'No existe fiesta venezolana oficial si no salen tequeños calientes.' },
+  { id: 'item_tequenos', title: 'Tequeños Crujientes', category: 'Estación', icon: './assets/item-tequenos.webp', desc: 'No existe fiesta venezolana oficial si no salen tequeños calientes.' },
   { id: 'char_pana', title: 'El Pana', category: 'Cliente', icon: './assets/char-pana.webp', desc: 'Siempre buena vibra. Nunca falla en la barra a cualquier hora.' },
   { id: 'char_oficinista', title: 'La Apurada', category: 'Cliente', icon: './assets/char-oficinista.webp', desc: 'Tiene 10 minutos de almuerzo pero paga tremenda propina.' },
   { id: 'char_rumbero', title: 'El Rumbero 3AM', category: 'Cliente', icon: './assets/char-rumbero.webp', desc: 'Llega después de la rumba buscando resurrección en el budare.' },
   { id: 'char_maracucho', title: 'El Maracucho', category: 'Cliente', icon: './assets/char-maracucho.webp', desc: '¡Qué molleja de buen diente! Exigente pero súper generoso.' },
   { id: 'char_influencer', title: 'La Influencer', category: 'Cliente', icon: './assets/char-influencer.webp', desc: 'Si la atiendes en verde, te vuelve viral en TikTok (x2 pts).' },
-  { id: 'char_delivery', title: 'El Delivery', category: 'Especial', emoji: '🛵', desc: 'Pide el combo completo de arepa + tequeños + bebida (x1.8).' },
+  { id: 'char_delivery', title: 'El Delivery', category: 'Especial', icon: './assets/char-delivery.webp', desc: 'Pide el combo completo de arepa + tequeños + bebida (x1.8).' },
   { id: 'event_blackout', title: 'Sobreviví al Bajón', category: 'Hazaña', emoji: '⚡', desc: 'Cocinaste a oscuras con linterna y no dejaste enfriar el budare.' },
 ];
 

@@ -3042,9 +3042,10 @@ body[data-theme='neon'] .window-stage {
     box-shadow: 0 2px 0 var(--iron-charcoal);
   }
 
-  .fryer-icon svg {
-    width: 24px;
-    height: 20px;
+  .fryer-icon svg,
+  .fryer-icon img {
+    width: 24px !important;
+    height: 18px !important;
   }
 
   .fryer-info strong {
@@ -3102,9 +3103,10 @@ body[data-theme='neon'] .window-stage {
     border-radius: 8px;
   }
 
-  .order-teq-badge svg {
-    width: 24px;
-    height: 20px;
+  .order-teq-badge svg,
+  .order-teq-badge img {
+    width: 24px !important;
+    height: 18px !important;
   }
 
   .window-tv {
@@ -3569,9 +3571,10 @@ body[data-theme='neon'] .window-stage {
     padding: 3px 6px;
   }
 
-  .fryer-icon svg {
-    width: 22px;
-    height: 18px;
+  .fryer-icon svg,
+  .fryer-icon img {
+    width: 22px !important;
+    height: 16px !important;
   }
 
   .fryer-info strong {
@@ -3624,9 +3627,10 @@ body[data-theme='neon'] .window-stage {
     height: 28px;
   }
 
-  .order-teq-badge svg {
-    width: 22px;
-    height: 18px;
+  .order-teq-badge svg,
+  .order-teq-badge img {
+    width: 22px !important;
+    height: 16px !important;
   }
 }
 
