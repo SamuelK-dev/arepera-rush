@@ -131,6 +131,29 @@ class SoundEngine {
     this.tone(440, 0.13, 'triangle', 0.11, 0.12);
     this.tone(392, 0.28, 'triangle', 0.12, 0.24);
   }
+
+  playFry() {
+    this.noise(0.26, 0.08, 2200);
+    this.tone(260, 0.09, 'sine', 0.06, 0.03, 340);
+  }
+
+  playBusted() {
+    this.tone(420, 0.09, 'square', 0.08, 0, 680);
+    this.tone(680, 0.14, 'triangle', 0.1, 0.08, 920);
+  }
+
+  playUnlock() {
+    this.tone(587, 0.08, 'sine', 0.1, 0);
+    this.tone(784, 0.09, 'sine', 0.1, 0.07);
+    this.tone(1046, 0.18, 'triangle', 0.12, 0.14);
+  }
+
+  playBaseball() {
+    this.tone(392, 0.1, 'triangle', 0.11, 0);
+    this.tone(523, 0.1, 'triangle', 0.11, 0.1);
+    this.tone(659, 0.1, 'triangle', 0.11, 0.2);
+    this.tone(784, 0.22, 'triangle', 0.12, 0.3);
+  }
 }
 
 export const sound = new SoundEngine();

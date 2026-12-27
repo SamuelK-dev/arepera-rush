@@ -1,4 +1,6 @@
 import {
+  ALBUM_CARDS,
+  CAMPAIGN_DAYS,
   CITIES,
   CUSTOMERS,
   DRINKS,
@@ -8,20 +10,25 @@ import {
   RECIPES,
   THEMES,
   UPGRADES,
+  VIVO_CUSTOMER,
   generateOrderRecipe,
   matchRecipeName,
 } from './data.js';
 import { sound } from './audio.js';
 import { loadProgress, saveProgress } from './storage.js';
+import { createSeededRng, getTodayDailyChallenge } from './daily.js';
+import { fetchCityStandings, recordCityContribution } from './leaderboard.js';
 import {
   renderArepaSVG,
   renderCustomerAvatar,
   renderDrinkSVG,
   renderIngredientIcon,
   renderMasaBowlSVG,
+  renderTequenoIcon,
 } from './renderers.js';
 
 const RUSH_DURATION = 90;
+const DAILY_DURATION = 90;
 const MAX_LIVES = 3;
 const CUSTOMER_SLOTS = 3;
 
@@ -35,12 +42,20 @@ const el = {
   homeHeroArepa: document.getElementById('home-hero-arepa'),
   citySelect: document.getElementById('city-select'),
   homeCoins: document.getElementById('home-coins'),
+  campaignProgressLabel: document.getElementById('campaign-progress-label'),
+  dailyTitleLabel: document.getElementById('daily-title-label'),
+  dailySubLabel: document.getElementById('daily-sub-label'),
   bestRushLabel: document.getElementById('best-rush-label'),
   bestSurvivalLabel: document.getElementById('best-survival-label'),
+  homeAlbumCount: document.getElementById('home-album-count'),
+  btnOpenCampaign: document.getElementById('btn-open-campaign'),
+  btnPlayDaily: document.getElementById('btn-play-daily'),
   btnPlayRush: document.getElementById('btn-play-rush'),
   btnPlaySurvival: document.getElementById('btn-play-survival'),
   btnOpenTutorial: document.getElementById('btn-open-tutorial'),
   btnOpenShop: document.getElementById('btn-open-shop'),
+  btnOpenAlbum: document.getElementById('btn-open-album'),
+  btnOpenCities: document.getElementById('btn-open-cities'),
   btnOpenRecipes: document.getElementById('btn-open-recipes'),
   btnHomeMute: document.getElementById('btn-home-mute'),
 
@@ -48,7 +63,9 @@ const el = {
   hudTimerBox: document.getElementById('hud-timer-box'),
   hudTimerIcon: document.getElementById('hud-timer-icon'),
   hudTimer: document.getElementById('hud-timer'),
+  hudScoreLabel: document.getElementById('hud-score-label'),
   hudScore: document.getElementById('hud-score'),
+  hudGoal: document.getElementById('hud-goal'),
   hudCombo: document.getElementById('hud-combo'),
   hudBoost: document.getElementById('hud-boost'),
   hudCoins: document.getElementById('hud-coins'),
@@ -63,6 +80,8 @@ const el = {
   tutorialStepText: document.getElementById('tutorial-step-text'),
   btnSkipTutorial: document.getElementById('btn-skip-tutorial'),
 
+  rainOverlay: document.getElementById('rain-overlay'),
+  windowTv: document.getElementById('window-tv'),
   customersRow: document.getElementById('customers-row'),
   masaBowlSvg: document.getElementById('masa-bowl-svg'),
   budareGrid: document.getElementById('budare-grid'),
@@ -73,11 +92,25 @@ const el = {
   boardArepaSlot: document.getElementById('board-arepa-slot'),
   boardDrinkSlot: document.getElementById('board-drink-slot'),
   boardTags: document.getElementById('board-ingredients-tags'),
+  btnFryer: document.getElementById('btn-fryer'),
+  fryerIcon: document.getElementById('fryer-icon'),
+  fryerLabel: document.getElementById('fryer-label'),
+  fryerSub: document.getElementById('fryer-sub'),
+  fryerProgress: document.getElementById('fryer-progress'),
+  fryerProgressFill: document.getElementById('fryer-progress-fill'),
   drinksGrid: document.getElementById('drinks-grid'),
   ingredientsGrid: document.getElementById('ingredients-grid'),
   blackoutOverlay: document.getElementById('blackout-overlay'),
   fxLayer: document.getElementById('fx-layer'),
 
+  modalCampaign: document.getElementById('modal-campaign'),
+  campaignDaysList: document.getElementById('campaign-days-list'),
+  modalAlbum: document.getElementById('modal-album'),
+  albumProgressPill: document.getElementById('album-progress-pill'),
+  albumGrid: document.getElementById('album-grid'),
+  modalCities: document.getElementById('modal-cities'),
+  citiesModeNote: document.getElementById('cities-mode-note'),
+  citiesStandingsList: document.getElementById('cities-standings-list'),
   modalRecipes: document.getElementById('modal-recipes'),
   recipesList: document.getElementById('recipes-list'),
   modalShop: document.getElementById('modal-shop'),
@@ -115,18 +148,42 @@ let lastTs = 0;
 let activeShopTab = 'upgrades';
 let bannerTimeout = null;
 let dragPayload = null;
+let lastStartOpts = { mode: 'rush', campaignDay: null };
 
-function createGameState(mode, withTutorial = false) {
+function createGameState(mode, { withTutorial = false, campaignDay = null } = {}) {
   const slotCount = 2 + (progress.upgrades.budareSlots || 0);
+  const daily = mode === 'daily' ? getTodayDailyChallenge() : null;
+  const dayCfg =
+    mode === 'campaign'
+      ? CAMPAIGN_DAYS.find((d) => d.day === campaignDay) || CAMPAIGN_DAYS[0]
+      : null;
+
+  const rng = mode === 'daily' ? createSeededRng(`arepera_${daily.dateKey}`) : Math.random;
+  const duration =
+    mode === 'campaign'
+      ? dayCfg.duration
+      : mode === 'daily'
+        ? DAILY_DURATION
+        : mode === 'rush'
+          ? RUSH_DURATION
+          : 0;
+
   return {
-    mode, // 'rush' | 'survival'
+    mode, // 'rush' | 'survival' | 'campaign' | 'daily'
+    dayCfg,
+    daily,
+    rng,
+    allowTequenos: dayCfg ? dayCfg.allowTequenos : true,
+    allowDelivery: dayCfg ? dayCfg.allowDelivery : true,
+    allowVivo: dayCfg ? dayCfg.allowVivo : true,
+    allowedEvents: dayCfg ? dayCfg.events : ['blackout', 'rain', 'baseball'],
     tutorialActive: withTutorial,
-    tutorialStep: withTutorial ? 1 : 0, // 1:masa, 2:sacar, 3:rellenar, 4:entregar
+    tutorialStep: withTutorial ? 1 : 0,
     running: true,
     paused: false,
     over: false,
     elapsed: 0,
-    timeLeft: mode === 'rush' ? RUSH_DURATION : 0,
+    timeLeft: duration,
     score: 0,
     coinsEarned: 0,
     arepasServed: 0,
@@ -134,20 +191,28 @@ function createGameState(mode, withTutorial = false) {
     maxCombo: 0,
     lives: MAX_LIVES,
     viralBoostLeft: 0,
+    rainLeft: daily?.alwaysRain ? 999 : 0,
+    baseballLeft: daily?.alwaysBaseball ? 999 : 0,
     blackoutLeft: 0,
-    nextBlackoutAt: 38 + Math.random() * 10,
+    nextEventAt: 26 + rng() * 10,
+    nextVivoAt: 34 + rng() * 14,
     blackoutsSurvived: 0,
-    nextSpawnIn: 6.5,
+    nextSpawnIn: 6.2,
     customerSeq: 1,
     customers: Array.from({ length: CUSTOMER_SLOTS }, () => null),
     budare: Array.from({ length: slotCount }, () => ({
-      state: 'empty', // empty | cooking | ready | warning | burned
+      state: 'empty',
       timer: 0,
     })),
+    fryer: {
+      state: 'empty', // empty | frying | ready
+      timer: 0,
+    },
     board: {
       hasArepa: false,
       ingredients: new Set(),
       drink: null,
+      hasTequenos: false,
     },
   };
 }
@@ -157,12 +222,17 @@ function getCookDuration() {
   return Math.max(1.4, 2.8 * Math.pow(0.84, lvl));
 }
 
+function getFryDuration() {
+  const lvl = progress.upgrades.freidoraTurbo || 0;
+  return Math.max(1.3, 2.6 * Math.pow(0.75, lvl));
+}
+
 function getBurnThresholds() {
   const lvl = progress.upgrades.budareSpeed || 0;
-  // Tiempos cómodos para no quemar arepas al inicio
-  const readyHold = 8.5 + lvl * 1.2;
-  const warnHold = 3.5 + lvl * 0.6;
-  return { readyHold, warnHold };
+  return {
+    readyHold: 8.5 + lvl * 1.2,
+    warnHold: 3.5 + lvl * 0.6,
+  };
 }
 
 function getTipMultiplier() {
@@ -172,6 +242,17 @@ function getTipMultiplier() {
 
 function getSelectedCity() {
   return CITIES.find((c) => c.id === progress.city) || CITIES[0];
+}
+
+// ==================== ÁLBUM COLECCIONABLE ====================
+function unlockCard(cardId) {
+  if (!cardId || progress.unlockedCards.includes(cardId)) return;
+  const card = ALBUM_CARDS.find((c) => c.id === cardId);
+  if (!card) return;
+  progress.unlockedCards.push(cardId);
+  saveProgress(progress);
+  sound.playUnlock();
+  showToastFX(`🃏 ¡Carta desbloqueada: ${card.title}!`, 'gold', el.hudScore);
 }
 
 // ==================== INICIALIZACIÓN UI ====================
@@ -189,8 +270,20 @@ function refreshHomeUI() {
   applyTheme();
   updateMuteButtons();
   el.homeCoins.textContent = String(progress.coins);
-  el.bestRushLabel.textContent = `Récord: ${progress.best.rush.score} pts`;
-  el.bestSurvivalLabel.textContent = `3 vidas · Récord: ${progress.best.survival.score} pts`;
+  el.bestRushLabel.textContent = `Récord: ${progress.best.rush.score}`;
+  el.bestSurvivalLabel.textContent = `Récord: ${progress.best.survival.score}`;
+  el.homeAlbumCount.textContent = `${progress.unlockedCards.length}/${ALBUM_CARDS.length}`;
+
+  const nextDayNum = Math.min(progress.campaignDayUnlocked || 1, CAMPAIGN_DAYS.length);
+  const nextDay = CAMPAIGN_DAYS.find((d) => d.day === nextDayNum) || CAMPAIGN_DAYS[0];
+  el.campaignProgressLabel.textContent = nextDay.title;
+
+  const daily = getTodayDailyChallenge();
+  const todayBest = progress.dailyBest[daily.dateKey];
+  el.dailyTitleLabel.textContent = `${daily.icon} Reto Diario`;
+  el.dailySubLabel.textContent = todayBest
+    ? `${daily.title} · Hoy: ${todayBest.score} pts`
+    : daily.title;
 
   if (el.citySelect.options.length === 0) {
     CITIES.forEach((city) => {
@@ -205,6 +298,81 @@ function refreshHomeUI() {
   el.homeHeroArepa.innerHTML = `
     <img src="./assets/hero-arepas.webp" class="hero-art-img" alt="Arepas Reina Pepiada y Pabellón con Malta" draggable="false" />
   `;
+}
+
+function renderCampaignModal() {
+  const unlocked = progress.campaignDayUnlocked || 1;
+  el.campaignDaysList.innerHTML = CAMPAIGN_DAYS.map((d) => {
+    const isUnlocked = d.day <= unlocked;
+    const stars = progress.campaignStars[d.day] || 0;
+    const starsHtml = stars > 0 ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : 'Sin completar';
+    return `
+      <div class="shop-item">
+        <div class="shop-item-main">
+          <div class="shop-item-title">${isUnlocked ? '🫓' : '🔒'} ${d.title}</div>
+          <p class="shop-item-desc">${d.subtitle} · Meta: <strong>${d.goalArepas} arepas</strong> (+🪙${d.rewardCoins})</p>
+          <div class="campaign-card-stars">${starsHtml}</div>
+        </div>
+        <button
+          class="${isUnlocked ? 'btn-primary' : 'btn-tile'}"
+          data-start-campaign-day="${d.day}"
+          ${isUnlocked ? '' : 'disabled'}
+          type="button"
+        >${isUnlocked ? '▶ Jugar' : 'Bloqueado'}</button>
+      </div>`;
+  }).join('');
+}
+
+function renderAlbumModal() {
+  el.albumProgressPill.textContent = `${progress.unlockedCards.length} / ${ALBUM_CARDS.length}`;
+  el.albumGrid.innerHTML = ALBUM_CARDS.map((card) => {
+    const owned = progress.unlockedCards.includes(card.id);
+    const thumb = card.icon
+      ? `<img src="${card.icon}" alt="${owned ? card.title : 'Bloqueada'}" />`
+      : `<span>${card.emoji}</span>`;
+    return `
+      <div class="album-card ${owned ? '' : 'locked'}">
+        <div class="album-thumb">${thumb}</div>
+        <div class="album-meta">
+          <span class="album-cat">${card.category}</span>
+          <strong>${owned ? card.title : '???'}</strong>
+          <p>${owned ? card.desc : 'Juega partidas para descubrir esta carta.'}</p>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function renderCitiesModal() {
+  el.citiesStandingsList.innerHTML = '<p class="modal-tip">Cargando marcador semanal...</p>';
+  const standings = await fetchCityStandings();
+  const maxArepas = Math.max(1, standings[0]?.arepas || 1);
+  const isLive = standings[0]?.isLive;
+
+  el.citiesModeNote.textContent = isLive
+    ? '🌐 Marcador global en vivo esta semana. ¡Cada arepa cuenta para tu ciudad!'
+    : '🏆 Marcador semanal de tu dispositivo + tabla comunitaria. Cada arepa que sirves suma directo a tu ciudad.';
+
+  el.citiesStandingsList.innerHTML = standings
+    .map((row, idx) => {
+      const pct = Math.max(6, Math.round((row.arepas / maxArepas) * 100));
+      const isMine = row.id === progress.city;
+      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+      const myBit = row.userContribution > 0 ? ` (tú: +${row.userContribution})` : '';
+      return `
+        <div class="city-rank-row ${isMine ? 'is-mine' : ''}">
+          <div class="city-rank-pos">${medal}</div>
+          <div class="city-rank-main">
+            <div class="city-rank-top">
+              <span>${row.name}${isMine ? ' · Tu ciudad' : ''}</span>
+              <span>🫓 ${row.arepas.toLocaleString('es-VE')}${myBit}</span>
+            </div>
+            <div class="city-rank-bar">
+              <div class="city-rank-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+        </div>`;
+    })
+    .join('');
 }
 
 function renderRecipesModal() {
@@ -301,6 +469,9 @@ function openModal(modalEl) {
 }
 
 function closeAllModals() {
+  el.modalCampaign.hidden = true;
+  el.modalAlbum.hidden = true;
+  el.modalCities.hidden = true;
   el.modalRecipes.hidden = true;
   el.modalShop.hidden = true;
   el.modalPause.hidden = true;
@@ -310,6 +481,7 @@ function closeAllModals() {
 // ==================== CONTROLES ESTÁTICOS DE COCINA ====================
 function renderStaticKitchenControls() {
   el.masaBowlSvg.innerHTML = renderMasaBowlSVG(56);
+  el.fryerIcon.innerHTML = renderTequenoIcon(30);
 
   el.ingredientsGrid.innerHTML = INGREDIENT_LIST.map((ing) => `
     <button
@@ -336,6 +508,71 @@ function renderStaticKitchenControls() {
   `).join('');
 }
 
+// ==================== FREIDORA DE TEQUEÑOS ====================
+function renderFryer() {
+  if (!game) return;
+  const visible = game.allowTequenos && !game.tutorialActive;
+  el.btnFryer.hidden = !visible;
+  if (!visible) return;
+
+  const { state } = game.fryer;
+  const onBoard = game.board.hasTequenos;
+
+  el.btnFryer.classList.toggle('frying', state === 'frying');
+  el.btnFryer.classList.toggle('ready', state === 'ready');
+  el.btnFryer.classList.toggle('on-board', onBoard && state === 'empty');
+
+  if (state === 'frying') {
+    el.fryerLabel.textContent = 'Friendo...';
+    el.fryerSub.textContent = 'Aceite caliente';
+    el.fryerProgress.hidden = false;
+  } else if (state === 'ready') {
+    el.fryerLabel.textContent = '✓ ¡Listos!';
+    el.fryerSub.textContent = 'Toca pa servir';
+    el.fryerProgress.hidden = true;
+  } else if (onBoard) {
+    el.fryerLabel.textContent = 'En bandeja';
+    el.fryerSub.textContent = '✓ Listos';
+    el.fryerProgress.hidden = true;
+  } else {
+    el.fryerLabel.textContent = 'Tequeños';
+    el.fryerSub.textContent = 'Freír · F';
+    el.fryerProgress.hidden = true;
+  }
+}
+
+function interactFryer() {
+  if (!game || !game.running || game.paused || !game.allowTequenos || game.tutorialActive) return;
+
+  if (game.fryer.state === 'empty') {
+    if (game.board.hasTequenos) {
+      showToastFX('¡Ya tienes tequeños en bandeja!', 'gold', el.btnFryer);
+      return;
+    }
+    game.fryer = { state: 'frying', timer: 0 };
+    sound.playFry();
+    renderFryer();
+    return;
+  }
+
+  if (game.fryer.state === 'frying') {
+    showToastFX('Todavía se están dorando...', 'gold', el.btnFryer);
+    return;
+  }
+
+  if (game.fryer.state === 'ready') {
+    if (game.board.hasTequenos) {
+      showToastFX('¡Ya tienes tequeños en bandeja!', 'bad', el.boardDrinkSlot);
+      return;
+    }
+    game.fryer = { state: 'empty', timer: 0 };
+    game.board.hasTequenos = true;
+    sound.playPop(3);
+    renderFryer();
+    renderBoard();
+  }
+}
+
 // ==================== TUTORIAL GUIADO ====================
 function clearTutorialSpotlights() {
   document.querySelectorAll('.tutorial-spotlight').forEach((n) => {
@@ -355,7 +592,6 @@ function updateTutorialUI() {
   const hasReadyArepa = game.budare.some((s) => s.state === 'ready' || s.state === 'warning');
   const cust = game.customers[1];
 
-  // Calcular paso actual dinámicamente según estado real de la cocina
   if (cust && doesBoardMatchCustomer(cust)) {
     game.tutorialStep = 4;
   } else if (game.board.hasArepa) {
@@ -392,7 +628,7 @@ function updateTutorialUI() {
     if (needsQueso) missing.push('Q. Amarillo');
 
     if (missing.length > 0) {
-      el.tutorialStepText.textContent = `Arma una Pelúa: haz clic (o arrastra a la tabla) en ${missing.join(' y ')}.`;
+      el.tutorialStepText.textContent = `Arma una Pelúa: toca (o arrastra a la tabla) en ${missing.join(' y ')}.`;
       if (needsCarne) {
         const b = el.ingredientsGrid.querySelector('[data-ingredient="carne"]');
         if (b) b.classList.add('tutorial-spotlight');
@@ -408,7 +644,7 @@ function updateTutorialUI() {
   } else if (game.tutorialStep === 4) {
     el.tutorialStepPill.textContent = 'Paso 4 de 4';
     el.tutorialStepText.textContent =
-      '¡Pelúa lista! Haz clic en El Pana en la barra (o arrastra la arepa hacia él) para entregarla.';
+      '¡Pelúa lista! Toca a El Pana en la barra (o arrastra la arepa hacia él) para entregarla.';
     const custEl = el.customersRow.querySelector('[data-customer-slot="1"] .order-bubble');
     if (custEl) custEl.classList.add('tutorial-spotlight');
   }
@@ -424,11 +660,13 @@ function finishTutorialAndBeginShift(skipped = false) {
   clearTutorialSpotlights();
   el.tutorialBar.hidden = true;
 
-  // Reiniciar suavemente los contadores para que arranque el turno real limpio
   game.elapsed = 0;
-  game.timeLeft = game.mode === 'rush' ? RUSH_DURATION : 0;
+  game.timeLeft = game.dayCfg ? game.dayCfg.duration : game.mode === 'daily' ? DAILY_DURATION : game.mode === 'rush' ? RUSH_DURATION : 0;
   game.nextSpawnIn = 1.4;
-  game.nextBlackoutAt = 38 + Math.random() * 10;
+  game.nextEventAt = 26 + game.rng() * 10;
+
+  renderFryer();
+  applyEnvironmentalOverlays();
 
   if (skipped) {
     game.customers = Array.from({ length: CUSTOMER_SLOTS }, () => null);
@@ -443,7 +681,7 @@ function finishTutorialAndBeginShift(skipped = false) {
 
 // ==================== PEDIDOS Y CLIENTES ANIMADOS ====================
 function doesBoardMatchCustomer(customer) {
-  if (!game || !customer || customer.leaving) return false;
+  if (!game || !customer || customer.leaving || customer.isVivo) return false;
   if (!game.board.hasArepa) return false;
 
   const expected = new Set(customer.recipe.ingredients);
@@ -455,6 +693,9 @@ function doesBoardMatchCustomer(customer) {
   }
 
   if (customer.drink && game.board.drink !== customer.drink) {
+    return false;
+  }
+  if (customer.wantsTequenos && !game.board.hasTequenos) {
     return false;
   }
   return true;
@@ -469,6 +710,7 @@ function spawnTutorialCustomer() {
     recipe: pelua,
     wantsGuasacaca: false,
     drink: null,
+    wantsTequenos: false,
     line: '¡Épale! Dame una Pelúa pa practicar',
     patience: 999,
     maxPatience: 999,
@@ -476,9 +718,36 @@ function spawnTutorialCustomer() {
     anim: 'entering-left',
     enterConsumed: false,
     leaving: false,
+    isVivo: false,
   };
   renderCustomers();
   scheduleClearEnterAnim(1, game.customers[1].uid);
+}
+
+function spawnVivoCustomer() {
+  if (!game || !game.allowVivo) return;
+  const emptyIndexes = [];
+  game.customers.forEach((c, idx) => {
+    if (!c) emptyIndexes.push(idx);
+  });
+  if (emptyIndexes.length === 0) return;
+
+  const slotIndex = emptyIndexes[Math.floor(game.rng() * emptyIndexes.length)];
+  const uid = game.customerSeq++;
+  game.customers[slotIndex] = {
+    uid,
+    template: VIVO_CUSTOMER,
+    isVivo: true,
+    line: VIVO_CUSTOMER.lines[Math.floor(game.rng() * VIVO_CUSTOMER.lines.length)],
+    patience: 5.5,
+    maxPatience: 5.5,
+    mood: 'warn',
+    anim: slotIndex === 2 ? 'entering-right' : 'entering-left',
+    enterConsumed: false,
+    leaving: false,
+  };
+  renderCustomers();
+  scheduleClearEnterAnim(slotIndex, uid);
 }
 
 function spawnCustomer() {
@@ -489,27 +758,39 @@ function spawnCustomer() {
   });
   if (emptyIndexes.length === 0) return;
 
-  const slotIndex = emptyIndexes[Math.floor(Math.random() * emptyIndexes.length)];
+  const rng = game.rng;
+  const slotIndex = emptyIndexes[Math.floor(rng() * emptyIndexes.length)];
+  const recipe = generateOrderRecipe(game.arepasServed, rng);
 
-  // Variedad real: clásicas famosas, simples (solo pollo, solo carne, mixta) y combinaciones random
-  const recipe = generateOrderRecipe(game.arepasServed);
-
-  const custPool =
-    game.arepasServed >= 3
-      ? CUSTOMERS
-      : CUSTOMERS.filter((c) => !c.isVip);
-  const template = custPool[Math.floor(Math.random() * custPool.length)];
-
-  const wantsGuasacaca = game.arepasServed >= 3 && Math.random() < 0.3;
-  let drink = null;
-  if (game.arepasServed >= 2 && Math.random() < 0.36) {
-    drink = DRINK_LIST[Math.floor(Math.random() * DRINK_LIST.length)].id;
+  // Seleccionar tipo de cliente según avance y modo
+  let custPool = CUSTOMERS.filter((c) => {
+    if (c.isVip && game.arepasServed < 2) return false;
+    if (c.isDelivery && (!game.allowDelivery || game.arepasServed < 2)) return false;
+    return true;
+  });
+  if (game.daily?.id === 'viernes_delivery' && game.allowDelivery && rng() < 0.45) {
+    custPool = CUSTOMERS.filter((c) => c.isDelivery);
+  } else if (game.daily?.id === 'sabado_madrugada' && rng() < 0.55) {
+    custPool = CUSTOMERS.filter((c) => c.id === 'rumbero');
   }
 
-  // Primeros clientes tienen paciencia extra generosa; sube poco a poco
+  const template = custPool[Math.floor(rng() * custPool.length)] || CUSTOMERS[0];
+
+  const wantsGuasacaca = game.arepasServed >= 2 && rng() < 0.3;
+  let drink = null;
+  if (template.isDelivery || (game.arepasServed >= 1 && rng() < 0.38)) {
+    drink = DRINK_LIST[Math.floor(rng() * DRINK_LIST.length)].id;
+  }
+
+  const teqRate = game.daily ? game.daily.forceTeqRate : 0.32;
+  const wantsTequenos =
+    game.allowTequenos &&
+    (template.isDelivery || (game.arepasServed >= 1 && rng() < teqRate));
+
   const introBonus = game.arepasServed < 2 ? 1.18 : 1.0;
-  const pressureFactor = Math.max(0.74, 1 - game.elapsed * 0.0016);
-  const maxPatience = template.patienceSec * introBonus * pressureFactor;
+  const dailyPatience = game.daily ? game.daily.patienceMult : 1.0;
+  const pressureFactor = Math.max(0.75, 1 - game.elapsed * 0.0015);
+  const maxPatience = template.patienceSec * introBonus * dailyPatience * pressureFactor;
   const enterAnim = slotIndex === 2 ? 'entering-right' : 'entering-left';
 
   const uid = game.customerSeq++;
@@ -519,13 +800,15 @@ function spawnCustomer() {
     recipe,
     wantsGuasacaca,
     drink,
-    line: template.lines[Math.floor(Math.random() * template.lines.length)],
+    wantsTequenos,
+    line: template.lines[Math.floor(rng() * template.lines.length)],
     patience: maxPatience,
     maxPatience,
     mood: 'happy',
     anim: enterAnim,
     enterConsumed: false,
     leaving: false,
+    isVivo: false,
   };
 
   renderCustomers();
@@ -546,6 +829,13 @@ function scheduleClearEnterAnim(slotIndex, uid) {
 }
 
 // ==================== RENDERIZADO REACTIVO ====================
+function applyEnvironmentalOverlays() {
+  if (!game) return;
+  el.rainOverlay.hidden = !(game.rainLeft > 0);
+  const hasTv = (progress.upgrades.tvBeisbol || 0) >= 1 || game.baseballLeft > 0;
+  el.windowTv.hidden = !hasTv;
+}
+
 function renderHUD() {
   if (!game) return;
   const city = getSelectedCity();
@@ -557,20 +847,28 @@ function renderHUD() {
     el.hudTimerIcon.textContent = '🎓';
     el.hudTimer.textContent = 'PRÁCTICA';
     el.hudTimerBox.classList.remove('urgent');
-  } else if (game.mode === 'rush') {
-    el.hudTimerIcon.textContent = '⏱';
-    const secs = Math.max(0, Math.ceil(game.timeLeft));
-    const mm = String(Math.floor(secs / 60)).padStart(2, '0');
-    const ss = String(secs % 60).padStart(2, '0');
-    el.hudTimer.textContent = `${mm}:${ss}`;
-    el.hudTimerBox.classList.toggle('urgent', secs <= 15);
-  } else {
+  } else if (game.mode === 'survival') {
     el.hudTimerIcon.textContent = '🌙';
     const secs = Math.floor(game.elapsed);
     const mm = String(Math.floor(secs / 60)).padStart(2, '0');
     const ss = String(secs % 60).padStart(2, '0');
     el.hudTimer.textContent = `${mm}:${ss}`;
     el.hudTimerBox.classList.remove('urgent');
+  } else {
+    el.hudTimerIcon.textContent = game.mode === 'daily' ? game.daily.icon : '⏱';
+    const secs = Math.max(0, Math.ceil(game.timeLeft));
+    const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+    const ss = String(secs % 60).padStart(2, '0');
+    el.hudTimer.textContent = `${mm}:${ss}`;
+    el.hudTimerBox.classList.toggle('urgent', secs <= 15);
+  }
+
+  if (game.dayCfg && !game.tutorialActive) {
+    el.hudGoal.hidden = false;
+    el.hudGoal.textContent = `🫓 ${game.arepasServed}/${game.dayCfg.goalArepas}`;
+    el.hudGoal.classList.toggle('met', game.arepasServed >= game.dayCfg.goalArepas);
+  } else {
+    el.hudGoal.hidden = true;
   }
 
   if (game.combo >= 2) {
@@ -583,6 +881,13 @@ function renderHUD() {
   if (game.viralBoostLeft > 0) {
     el.hudBoost.hidden = false;
     el.hudBoost.textContent = `x2 VIRAL ${Math.ceil(game.viralBoostLeft)}s`;
+  } else if (game.baseballLeft > 0) {
+    el.hudBoost.hidden = false;
+    el.hudBoost.textContent =
+      game.baseballLeft > 100 ? '⚾ LVBP x1.5' : `⚾ LVBP x2 ${Math.ceil(game.baseballLeft)}s`;
+  } else if (game.rainLeft > 0) {
+    el.hudBoost.hidden = false;
+    el.hudBoost.textContent = '🌧️ +30%';
   } else {
     el.hudBoost.hidden = true;
   }
@@ -599,6 +904,38 @@ function renderCustomers() {
         return `
           <div class="customer-spot empty-spot">
             <span class="empty-spot-hint">Puesto libre</span>
+          </div>`;
+      }
+
+      let animClass = '';
+      if (c.anim === 'leaving-happy' || c.anim === 'leaving-angry') {
+        animClass = c.anim;
+      } else if ((c.anim === 'entering-left' || c.anim === 'entering-right') && !c.enterConsumed) {
+        animClass = c.anim;
+        c.enterConsumed = true;
+      }
+
+      // Cliente especial: El Vivo del Fiado
+      if (c.isVivo) {
+        const ratio = Math.max(0, Math.min(1, c.patience / c.maxPatience));
+        return `
+          <div class="customer-spot" data-customer-slot="${idx}" role="button" tabindex="0">
+            <div class="customer-actor ${animClass}">
+              <div class="order-bubble vivo-bubble">
+                <div class="bubble-header">
+                  <span class="order-recipe-name">😏 ¡Quiere fiado!</span>
+                </div>
+                <div class="customer-quote">${c.line}</div>
+                <button class="vivo-btn" data-bust-vivo="${idx}" type="button">🚫 ¡Fiao no hay!</button>
+                <div class="patience-track" style="margin-top:5px;">
+                  <div class="patience-fill" data-patience-bar="${idx}" style="width:${(ratio * 100).toFixed(1)}%; background:#D93829"></div>
+                </div>
+              </div>
+              <div class="customer-body-wrap">
+                ${renderCustomerAvatar(c.template, 'warn', 102, 110)}
+                <span class="customer-nameplate">El Vivo</span>
+              </div>
+            </div>
           </div>`;
       }
 
@@ -634,18 +971,20 @@ function renderCustomers() {
       const hasDrink = Boolean(c.drink && game.board.drink === c.drink);
       const drinkHtml = c.drink
         ? `<span class="order-drink-badge ${hasDrink ? 'done' : ''}" title="${DRINKS[c.drink].name}" aria-label="${DRINKS[c.drink].name}">
-            ${renderDrinkSVG(c.drink, 34)}
+            ${renderDrinkSVG(c.drink, 32)}
             ${hasDrink ? '<span class="drink-check">✓</span>' : ''}
           </span>`
         : '';
 
-      let animClass = '';
-      if (c.anim === 'leaving-happy' || c.anim === 'leaving-angry') {
-        animClass = c.anim;
-      } else if ((c.anim === 'entering-left' || c.anim === 'entering-right') && !c.enterConsumed) {
-        animClass = c.anim;
-        c.enterConsumed = true;
-      }
+      const hasTeq = Boolean(c.wantsTequenos && game.board.hasTequenos);
+      const teqHtml = c.wantsTequenos
+        ? `<span class="order-teq-badge ${hasTeq ? 'done' : ''}" title="Tequeños" aria-label="Tequeños">
+            ${renderTequenoIcon(28)}
+            ${hasTeq ? '<span class="drink-check">✓</span>' : ''}
+          </span>`
+        : '';
+
+      const tagExtra = c.template.isVip ? ' · x2' : c.template.isDelivery ? ' · x1.8' : '';
 
       return `
         <div
@@ -661,7 +1000,7 @@ function renderCustomers() {
             <div class="order-bubble">
               <div class="bubble-header">
                 <span class="order-recipe-name">${c.recipe.name}</span>
-                ${drinkHtml}
+                <span class="order-extras-row">${teqHtml}${drinkHtml}</span>
               </div>
               <div class="customer-quote">${c.line}</div>
               <div class="order-chips">${chipsHtml}</div>
@@ -672,7 +1011,7 @@ function renderCustomers() {
 
             <div class="customer-body-wrap">
               ${renderCustomerAvatar(c.template, mood, 108, 118)}
-              <span class="customer-nameplate">${c.template.name}${c.template.isVip ? ' · x2' : ''}</span>
+              <span class="customer-nameplate">${c.template.name}${tagExtra}</span>
             </div>
           </div>
         </div>
@@ -737,7 +1076,7 @@ function renderBudare() {
 
 function renderBoard(animatePop = false) {
   if (!game) return;
-  const { hasArepa, ingredients, drink } = game.board;
+  const { hasArepa, ingredients, drink, hasTequenos } = game.board;
 
   if (!hasArepa) {
     el.boardRecipeName.textContent = '🪵 Mesón de Armado';
@@ -760,14 +1099,15 @@ function renderBoard(animatePop = false) {
     }
   }
 
-  el.boardDrinkSlot.classList.toggle('has-drink', Boolean(drink));
-  if (drink) {
-    el.boardDrinkSlot.innerHTML = `
-      ${renderDrinkSVG(drink, 44)}
-      <span class="slot-placeholder-sm">${DRINKS[drink].short}</span>
-    `;
+  const hasExtras = Boolean(drink || hasTequenos);
+  el.boardDrinkSlot.classList.toggle('has-drink', hasExtras);
+  if (hasExtras) {
+    const parts = [];
+    if (drink) parts.push(renderDrinkSVG(drink, hasTequenos ? 30 : 42));
+    if (hasTequenos) parts.push(renderTequenoIcon(drink ? 28 : 38));
+    el.boardDrinkSlot.innerHTML = parts.join('');
   } else {
-    el.boardDrinkSlot.innerHTML = `<span class="slot-placeholder-sm">Sin bebida</span>`;
+    el.boardDrinkSlot.innerHTML = `<span class="slot-placeholder-sm">Extras</span>`;
   }
 
   el.ingredientsGrid.querySelectorAll('[data-ingredient]').forEach((btn) => {
@@ -779,6 +1119,7 @@ function renderBoard(animatePop = false) {
     btn.classList.toggle('selected', drink === id);
   });
 
+  renderFryer();
   renderCustomers();
 }
 
@@ -798,7 +1139,7 @@ function showToastFX(text, variant = 'gold', anchorEl = null) {
   }
 
   el.fxLayer.appendChild(div);
-  setTimeout(() => div.remove(), 1120);
+  setTimeout(() => div.remove(), 1150);
 }
 
 function animateFlyingArepa(ingredientsArr, fromEl, toEl) {
@@ -919,12 +1260,41 @@ function selectDrink(drinkId) {
 
 function clearBoard() {
   if (!game || !game.running || game.paused) return;
-  if (!game.board.hasArepa && !game.board.drink) return;
+  if (!game.board.hasArepa && !game.board.drink && !game.board.hasTequenos) return;
   game.board.hasArepa = false;
   game.board.ingredients.clear();
   game.board.drink = null;
+  game.board.hasTequenos = false;
   sound.playTrash();
   renderBoard();
+}
+
+function bustVivo(slotIdx) {
+  if (!game || !game.running || game.paused) return;
+  const c = game.customers[slotIdx];
+  if (!c || !c.isVivo || c.leaving) return;
+
+  const spotEl = el.customersRow.querySelector(`[data-customer-slot="${slotIdx}"]`);
+  const line = VIVO_CUSTOMER.bustedLines[Math.floor(Math.random() * VIVO_CUSTOMER.bustedLines.length)];
+  game.score += 15;
+  game.coinsEarned += 6;
+  sound.playBusted();
+  showToastFX(`+15 pts · ${line}`, 'good', spotEl);
+
+  const runRef = game;
+  const uid = c.uid;
+  c.leaving = true;
+  c.anim = 'leaving-angry';
+  renderHUD();
+  renderCustomers();
+
+  setTimeout(() => {
+    if (!game || game !== runRef) return;
+    if (game.customers[slotIdx] && game.customers[slotIdx].uid === uid) {
+      game.customers[slotIdx] = null;
+      renderCustomers();
+    }
+  }, 560);
 }
 
 function deliverToCustomer(slotIdx) {
@@ -932,35 +1302,40 @@ function deliverToCustomer(slotIdx) {
   const customer = game.customers[slotIdx];
   if (!customer || customer.leaving) return;
 
+  if (customer.isVivo) {
+    bustVivo(slotIdx);
+    return;
+  }
+
   const spotEl = el.customersRow.querySelector(`[data-customer-slot="${slotIdx}"]`);
 
   if (!doesBoardMatchCustomer(customer)) {
     if (!game.board.hasArepa) {
       showToastFX('¡Primero saca y arma la arepa!', 'bad', spotEl);
-    } else if (customer.drink && game.board.drink !== customer.drink) {
+    } else {
       const expected = new Set(customer.recipe.ingredients);
       if (customer.wantsGuasacaca) expected.add('guasacaca');
       const fillingsOk =
         game.board.ingredients.size === expected.size &&
         [...expected].every((id) => game.board.ingredients.has(id));
-      showToastFX(
-        fillingsOk ? `¡Falta ${DRINKS[customer.drink].short}!` : '¡Faltan o sobran ingredientes!',
-        'bad',
-        spotEl
-      );
-    } else {
-      showToastFX('¡Faltan o sobran ingredientes!', 'bad', spotEl);
+      if (fillingsOk && customer.wantsTequenos && !game.board.hasTequenos) {
+        showToastFX('¡Faltan los Tequeños!', 'bad', spotEl);
+      } else if (fillingsOk && customer.drink && game.board.drink !== customer.drink) {
+        showToastFX(`¡Falta ${DRINKS[customer.drink].short}!`, 'bad', spotEl);
+      } else {
+        showToastFX('¡Faltan o sobran ingredientes!', 'bad', spotEl);
+      }
     }
     sound.playTrash();
     return;
   }
 
-  // Animar la arepa volando desde la tabla hasta el cliente
   animateFlyingArepa([...game.board.ingredients], el.boardArepaSlot, spotEl);
 
   const patienceRatio = game.tutorialActive ? 1 : customer.patience / customer.maxPatience;
   const speedBonus = patienceRatio > 0.55 ? 8 : patienceRatio > 0.3 ? 4 : 0;
-  const extraBonus = (customer.wantsGuasacaca ? 5 : 0) + (customer.drink ? 7 : 0);
+  const teqBonus = customer.wantsTequenos ? 10 * (1 + (progress.upgrades.freidoraTurbo || 0) * 0.25) : 0;
+  const extraBonus = (customer.wantsGuasacaca ? 5 : 0) + (customer.drink ? 7 : 0) + teqBonus;
 
   if (!game.tutorialActive) {
     game.combo += 1;
@@ -970,11 +1345,18 @@ function deliverToCustomer(slotIdx) {
 
   const comboMult = 1 + Math.min(Math.max(0, game.combo - 1), 8) * 0.15;
   const viralMult = game.viralBoostLeft > 0 ? 2 : 1;
+  const baseballMult = game.baseballLeft > 0 && game.baseballLeft < 100 ? 2 : 1;
+  const rainMult = game.rainLeft > 0 ? 1.3 : 1;
+  const dailyMult = game.daily ? game.daily.scoreMult : 1;
+
   const rawPoints =
     (customer.recipe.reward + extraBonus + speedBonus) *
     customer.template.tipBonus *
     comboMult *
-    viralMult;
+    viralMult *
+    baseballMult *
+    rainMult *
+    dailyMult;
   const points = game.tutorialActive ? 20 : Math.round(rawPoints);
   const coins = game.tutorialActive
     ? 10
@@ -982,6 +1364,18 @@ function deliverToCustomer(slotIdx) {
 
   game.score += points;
   game.coinsEarned += coins;
+
+  // Desbloquear tarjetas del álbum
+  if (!game.tutorialActive) {
+    if (RECIPES.some((r) => r.id === customer.recipe.id)) {
+      unlockCard(`recipe_${customer.recipe.id}`);
+    }
+    unlockCard(`char_${customer.template.id}`);
+    if (customer.wantsTequenos) {
+      progress.totals.tequenosServed = (progress.totals.tequenosServed || 0) + 1;
+      unlockCard('item_tequenos');
+    }
+  }
 
   if (!game.tutorialActive && customer.template.isVip && patienceRatio > 0.48) {
     game.viralBoostLeft = 14;
@@ -993,14 +1387,12 @@ function deliverToCustomer(slotIdx) {
   showToastFX(`+${points} pts · 🪙+${coins} ${happyLine}`, 'good', spotEl);
   sound.playServe(Math.max(1, game.combo));
 
-  // Consumir bandeja
+  // Consumir bandeja (solo consume bebida/tequeños si el cliente los pidió)
   game.board.hasArepa = false;
   game.board.ingredients.clear();
-  if (customer.drink) {
-    game.board.drink = null;
-  }
+  if (customer.drink) game.board.drink = null;
+  if (customer.wantsTequenos) game.board.hasTequenos = false;
 
-  // Animación de cliente saliendo feliz
   const servedUid = customer.uid;
   customer.leaving = true;
   customer.anim = 'leaving-happy';
@@ -1022,7 +1414,7 @@ function deliverToCustomer(slotIdx) {
         spawnCustomer();
       } else {
         const remaining = game.customers.filter((x) => x && !x.leaving).length;
-        game.nextSpawnIn = Math.min(game.nextSpawnIn, remaining === 0 ? 1.0 : 2.6);
+        game.nextSpawnIn = Math.min(game.nextSpawnIn, remaining === 0 ? 1.0 : 2.5);
         renderCustomers();
       }
     }
@@ -1034,7 +1426,7 @@ function quickActionSpace() {
   let bestSlot = -1;
   let lowestPatience = Infinity;
   game.customers.forEach((c, idx) => {
-    if (c && !c.leaving && doesBoardMatchCustomer(c) && c.patience < lowestPatience) {
+    if (c && !c.leaving && !c.isVivo && doesBoardMatchCustomer(c) && c.patience < lowestPatience) {
       lowestPatience = c.patience;
       bestSlot = idx;
     }
@@ -1056,22 +1448,41 @@ function quickActionSpace() {
   }
 }
 
-// ==================== EVENTO BAJÓN DE LUZ ====================
+// ==================== EVENTOS MODO VENEZUELA ====================
+function triggerRandomEvent() {
+  if (!game || !game.allowedEvents.length) return;
+  const pick = game.allowedEvents[Math.floor(game.rng() * game.allowedEvents.length)];
+
+  if (pick === 'blackout') {
+    triggerBlackout();
+  } else if (pick === 'rain') {
+    game.rainLeft = 16;
+    applyEnvironmentalOverlays();
+    showEventBanner('🌧️ ¡PALO DE AGUA! Oleada de clientes y +30% propinas', 3600);
+  } else if (pick === 'baseball') {
+    game.baseballLeft = 18;
+    applyEnvironmentalOverlays();
+    sound.playBaseball();
+    showEventBanner('⚾ ¡CARACAS VS. MAGALLANES! Puntos x2 durante 18s', 3600);
+  }
+}
+
 function triggerBlackout() {
   if (!game) return;
   const plantaLvl = progress.upgrades.plantaElectrica || 0;
 
-  if (plantaLvl >= 2) {
+  if (plantaLvl >= 2 && !game.daily?.alwaysBlackout) {
     game.blackoutsSurvived += 1;
     game.score += 25;
+    unlockCard('event_blackout');
     showEventBanner('🔋 ¡Planta Eléctrica activada! Bajón bloqueado (+25 pts)', 3200);
     sound.playPowerBack();
     renderHUD();
     return;
   }
 
-  game.blackoutLeft = plantaLvl === 1 ? 4.5 : 6.2;
-  el.blackoutOverlay.classList.toggle('partial', plantaLvl === 1);
+  game.blackoutLeft = game.daily?.alwaysBlackout ? 999 : plantaLvl === 1 ? 4.5 : 6.2;
+  el.blackoutOverlay.classList.toggle('partial', plantaLvl >= 1);
   el.blackoutOverlay.hidden = false;
   sound.playBlackout();
 }
@@ -1081,6 +1492,7 @@ function endBlackout() {
   game.blackoutLeft = 0;
   game.blackoutsSurvived += 1;
   game.score += 20;
+  unlockCard('event_blackout');
   el.blackoutOverlay.hidden = true;
   sound.playPowerBack();
   showEventBanner('💡 ¡Volvió la luz! +20 pts de aguante', 2600);
@@ -1102,7 +1514,7 @@ function step(ts) {
 }
 
 function updateSimulation(dt) {
-  // Actualizar budare siempre (incluso en tutorial, pero en tutorial no se quema!)
+  // 1. Budare
   const cookDur = getCookDuration();
   const { readyHold, warnHold } = getBurnThresholds();
   let budareChanged = false;
@@ -1119,9 +1531,7 @@ function updateSimulation(dt) {
         budareChanged = true;
       } else {
         const bar = el.budareGrid.querySelector(`[data-budare-bar="${idx}"]`);
-        if (bar) {
-          bar.style.width = `${Math.min(100, (slot.timer / cookDur) * 100).toFixed(1)}%`;
-        }
+        if (bar) bar.style.width = `${Math.min(100, (slot.timer / cookDur) * 100).toFixed(1)}%`;
       }
     } else if (!game.tutorialActive && slot.state === 'ready') {
       if (slot.timer >= readyHold) {
@@ -1140,11 +1550,22 @@ function updateSimulation(dt) {
     }
   });
 
-  if (budareChanged) {
-    renderBudare();
+  if (budareChanged) renderBudare();
+
+  // 2. Freidora de Tequeños
+  if (game.fryer.state === 'frying') {
+    const fryDur = getFryDuration();
+    game.fryer.timer += dt;
+    if (game.fryer.timer >= fryDur) {
+      game.fryer.state = 'ready';
+      game.fryer.timer = 0;
+      sound.playArepaReady();
+      renderFryer();
+    } else {
+      el.fryerProgressFill.style.width = `${Math.min(100, (game.fryer.timer / fryDur) * 100).toFixed(1)}%`;
+    }
   }
 
-  // En modo tutorial no corre el reloj, ni paciencia, ni bajones
   if (game.tutorialActive) {
     renderHUD();
     return;
@@ -1152,54 +1573,114 @@ function updateSimulation(dt) {
 
   game.elapsed += dt;
 
-  // Reloj
-  if (game.mode === 'rush') {
+  // 3. Reloj
+  if (game.mode !== 'survival') {
     game.timeLeft -= dt;
     if (game.timeLeft <= 0) {
       game.timeLeft = 0;
-      finishGame('⏱ ¡Se acabó el turno!');
+      if (game.dayCfg) {
+        const passed = game.arepasServed >= game.dayCfg.goalArepas;
+        finishGame(passed ? `🎉 ¡${game.dayCfg.title} Superado!` : '⏱ ¡Casi! No alcanzaste la meta');
+      } else {
+        finishGame(game.mode === 'daily' ? '📅 ¡Reto Diario Completado!' : '⏱ ¡Se acabó el turno!');
+      }
       return;
     }
   }
 
-  // Boost viral
-  if (game.viralBoostLeft > 0) {
-    game.viralBoostLeft = Math.max(0, game.viralBoostLeft - dt);
-  }
+  // 4. Boosts y eventos
+  if (game.viralBoostLeft > 0) game.viralBoostLeft = Math.max(0, game.viralBoostLeft - dt);
 
-  // Bajón de luz (solo tras calentar motores: >=3 arepas y pasado el seg 38)
-  if (game.blackoutLeft > 0) {
-    game.blackoutLeft -= dt;
-    if (game.blackoutLeft <= 0) {
-      endBlackout();
+  if (game.rainLeft > 0 && game.rainLeft < 100) {
+    game.rainLeft -= dt;
+    if (game.rainLeft <= 0) {
+      game.rainLeft = 0;
+      applyEnvironmentalOverlays();
     }
-  } else if (
-    game.elapsed >= game.nextBlackoutAt &&
-    game.arepasServed >= 3 &&
-    (game.mode === 'survival' || game.timeLeft > 14)
-  ) {
-    triggerBlackout();
-    game.nextBlackoutAt = game.elapsed + 30 + Math.random() * 12;
   }
 
-  // Spawn de clientes con ritmo progresivo
+  if (game.baseballLeft > 0 && game.baseballLeft < 100) {
+    game.baseballLeft -= dt;
+    if (game.baseballLeft <= 0) {
+      game.baseballLeft = 0;
+      applyEnvironmentalOverlays();
+    }
+  }
+
+  if (game.blackoutLeft > 0 && game.blackoutLeft < 100) {
+    game.blackoutLeft -= dt;
+    if (game.blackoutLeft <= 0) endBlackout();
+  } else if (
+    !game.daily?.alwaysBlackout &&
+    game.blackoutLeft === 0 &&
+    game.elapsed >= game.nextEventAt &&
+    game.arepasServed >= 2 &&
+    (game.mode === 'survival' || game.timeLeft > 16)
+  ) {
+    triggerRandomEvent();
+    game.nextEventAt = game.elapsed + 26 + game.rng() * 12;
+  }
+
+  // El Vivo del Fiado
+  if (game.allowVivo && game.elapsed >= game.nextVivoAt && game.arepasServed >= 2) {
+    spawnVivoCustomer();
+    game.nextVivoAt = game.elapsed + 36 + game.rng() * 16;
+  }
+
+  // 5. Spawn de clientes
   const activeCount = game.customers.filter(Boolean).length;
-  const maxSimultaneous = game.arepasServed < 1 && game.elapsed < 10 ? 1 : game.arepasServed < 3 && game.elapsed < 22 ? 2 : CUSTOMER_SLOTS;
+  const maxSimultaneous =
+    game.arepasServed < 1 && game.elapsed < 10
+      ? 1
+      : game.arepasServed < 3 && game.elapsed < 22
+        ? 2
+        : CUSTOMER_SLOTS;
 
   game.nextSpawnIn -= dt;
   if (activeCount < maxSimultaneous && game.nextSpawnIn <= 0) {
     spawnCustomer();
-    const baseGap = Math.max(3.0, 6.2 - game.elapsed * 0.024);
-    game.nextSpawnIn = activeCount === 0 ? 1.8 : baseGap;
+    const rainBoost = game.rainLeft > 0 ? 0.72 : 1;
+    const baseGap = Math.max(2.6, (6.0 - game.elapsed * 0.024) * rainBoost);
+    game.nextSpawnIn = activeCount === 0 ? 1.6 : baseGap;
   }
 
-  // Paciencia de clientes
+  // 6. Paciencia de clientes
+  const tvCalm = (progress.upgrades.tvBeisbol || 0) >= 1 ? 0.82 : 1.0;
   let customersChanged = false;
+
   for (let i = 0; i < game.customers.length; i++) {
     const c = game.customers[i];
     if (!c || c.leaving) continue;
 
-    const drainRate = game.blackoutLeft > 0 ? 0.65 : 1;
+    if (c.isVivo) {
+      c.patience -= dt;
+      if (c.patience <= 0) {
+        const spotEl = el.customersRow.querySelector(`[data-customer-slot="${i}"]`);
+        game.coinsEarned = Math.max(0, game.coinsEarned - 8);
+        showToastFX('😏 ¡Se escapó sin pagar! -8🪙', 'bad', spotEl);
+        sound.playAngry();
+
+        const runRef = game;
+        const uid = c.uid;
+        c.leaving = true;
+        c.anim = 'leaving-angry';
+        customersChanged = true;
+
+        setTimeout(() => {
+          if (!game || game !== runRef) return;
+          if (game.customers[i] && game.customers[i].uid === uid) {
+            game.customers[i] = null;
+            renderCustomers();
+          }
+        }, 560);
+        continue;
+      }
+      const bar = el.customersRow.querySelector(`[data-patience-bar="${i}"]`);
+      if (bar) bar.style.width = `${Math.max(0, (c.patience / c.maxPatience) * 100).toFixed(1)}%`;
+      continue;
+    }
+
+    const drainRate = (game.blackoutLeft > 0 ? 0.65 : 1) * tvCalm;
     c.patience -= dt * drainRate;
 
     if (c.patience <= 0) {
@@ -1242,27 +1723,23 @@ function updateSimulation(dt) {
       customersChanged = true;
     } else {
       const bar = el.customersRow.querySelector(`[data-patience-bar="${i}"]`);
-      if (bar) {
-        bar.style.width = `${(ratio * 100).toFixed(1)}%`;
-      }
+      if (bar) bar.style.width = `${(ratio * 100).toFixed(1)}%`;
     }
   }
 
-  if (customersChanged) {
-    renderCustomers();
-  }
-
+  if (customersChanged) renderCustomers();
   renderHUD();
 }
 
 // ==================== FLUJO DE PANTALLAS ====================
-function startGame(mode, forceTutorial = false) {
+function startGame(mode, { forceTutorial = false, campaignDay = null } = {}) {
   closeAllModals();
   el.blackoutOverlay.hidden = true;
   el.eventBanner.hidden = true;
 
-  const shouldTutorial = forceTutorial || !progress.tutorialDone;
-  game = createGameState(mode, shouldTutorial);
+  lastStartOpts = { mode, campaignDay };
+  const shouldTutorial = forceTutorial || (!progress.tutorialDone && mode !== 'daily');
+  game = createGameState(mode, { withTutorial: shouldTutorial, campaignDay });
   lastTs = 0;
 
   el.screenHome.classList.remove('active');
@@ -1270,15 +1747,24 @@ function startGame(mode, forceTutorial = false) {
 
   renderStaticKitchenControls();
   renderBudare();
+  renderFryer();
   renderBoard();
+  applyEnvironmentalOverlays();
   renderHUD();
 
   if (shouldTutorial) {
     spawnTutorialCustomer();
   } else {
-    // Empezar con 1 solo cliente relajado entrando caminando
+    if (game.daily) {
+      showEventBanner(`${game.daily.icon} ${game.daily.title}: ${game.daily.desc}`, 4200);
+      if (game.daily.alwaysBlackout) {
+        triggerBlackout();
+      }
+    } else if (game.dayCfg) {
+      showEventBanner(`🗺️ ${game.dayCfg.title} · Meta: ${game.dayCfg.goalArepas} arepas`, 3600);
+    }
     spawnCustomer();
-    game.nextSpawnIn = 7.0;
+    game.nextSpawnIn = 6.5;
   }
 
   cancelAnimationFrame(rafId);
@@ -1291,47 +1777,101 @@ function finishGame(title) {
   game.running = false;
   cancelAnimationFrame(rafId);
   el.blackoutOverlay.hidden = true;
+  el.rainOverlay.hidden = true;
   el.tutorialBar.hidden = true;
   clearTutorialSpotlights();
   sound.playGameOver();
 
-  progress.coins += game.coinsEarned;
+  let bonusCoins = 0;
+  let campaignInfo = '';
+  if (game.dayCfg) {
+    const met = game.arepasServed >= game.dayCfg.goalArepas;
+    if (met) {
+      const stars =
+        game.lives === MAX_LIVES && game.arepasServed >= game.dayCfg.goalArepas + 3
+          ? 3
+          : game.lives >= 2
+            ? 2
+            : 1;
+      const prevStars = progress.campaignStars[game.dayCfg.day] || 0;
+      progress.campaignStars[game.dayCfg.day] = Math.max(prevStars, stars);
+      if (prevStars === 0) {
+        bonusCoins = game.dayCfg.rewardCoins;
+      }
+      if (game.dayCfg.day >= (progress.campaignDayUnlocked || 1) && game.dayCfg.day < CAMPAIGN_DAYS.length) {
+        progress.campaignDayUnlocked = game.dayCfg.day + 1;
+      }
+      campaignInfo = ` · ${'⭐'.repeat(stars)}`;
+    }
+  }
+
+  if (game.daily?.alwaysBlackout && game.arepasServed >= 3) {
+    game.blackoutsSurvived += 1;
+    unlockCard('event_blackout');
+  }
+
+  const totalCoins = game.coinsEarned + bonusCoins;
+  progress.coins += totalCoins;
   progress.totals.gamesPlayed += 1;
   progress.totals.arepasServed += game.arepasServed;
   progress.totals.blackoutsSurvived += game.blackoutsSurvived;
 
-  const prevBest = progress.best[game.mode];
-  const isNewRecord = game.score > prevBest.score && game.score > 0;
-  if (isNewRecord) {
-    progress.best[game.mode] = {
-      score: game.score,
-      arepas: game.arepasServed,
-      maxCombo: game.maxCombo,
-    };
+  // Guardar récord según modo
+  let isNewRecord = false;
+  if (game.mode === 'daily') {
+    const key = game.daily.dateKey;
+    const prevToday = progress.dailyBest[key];
+    if (!prevToday || game.score > prevToday.score) {
+      progress.dailyBest[key] = { score: game.score, arepas: game.arepasServed };
+      isNewRecord = game.score > 0;
+    }
+    if (game.score > (progress.best.daily?.score || 0)) {
+      progress.best.daily = { score: game.score, arepas: game.arepasServed, maxCombo: game.maxCombo };
+    }
+  } else if (game.mode === 'rush' || game.mode === 'survival') {
+    const prevBest = progress.best[game.mode];
+    if (game.score > prevBest.score && game.score > 0) {
+      isNewRecord = true;
+      progress.best[game.mode] = {
+        score: game.score,
+        arepas: game.arepasServed,
+        maxCombo: game.maxCombo,
+      };
+    }
   }
   saveProgress(progress);
 
+  // Sumar a Guerra de Ciudades
+  recordCityContribution(progress.city, game.arepasServed, game.score);
+
   const city = getSelectedCity();
-  el.resultsTitle.textContent = title;
+  el.resultsTitle.textContent = title + campaignInfo;
   el.resultsRecordBadge.hidden = !isNewRecord;
-  el.resultsCityTag.textContent = `Representando a ${city.name}`;
+  el.resultsCityTag.textContent = `Representando a ${city.name} (+${game.arepasServed} a tu ciudad)`;
   el.resultsScore.textContent = String(game.score);
   el.statArepas.textContent = String(game.arepasServed);
   el.statCombo.textContent = `x${game.maxCombo}`;
-  el.statCoins.textContent = `+${game.coinsEarned}`;
+  el.statCoins.textContent = bonusCoins > 0 ? `+${totalCoins} (+${bonusCoins} bono)` : `+${totalCoins}`;
   el.statBlackouts.textContent = String(game.blackoutsSurvived);
 
-  const modeTag = game.mode === 'rush' ? 'Modo Rush 90s' : 'Turno Infinito';
+  const modeTag =
+    game.mode === 'daily'
+      ? `Reto Diario (${game.daily.title})`
+      : game.dayCfg
+        ? game.dayCfg.title
+        : game.mode === 'rush'
+          ? 'Modo Rush 90s'
+          : 'Turno Infinito';
   const blackoutBit =
     game.blackoutsSurvived > 0
-      ? ` y sobreviví ${game.blackoutsSurvived} bajón${game.blackoutsSurvived > 1 ? 'es' : ''} de luz ⚡`
+      ? ` y sobreviví ${game.blackoutsSurvived} bajón${game.blackoutsSurvived > 1 ? 'es' : ''} ⚡`
       : '';
   const isLocal =
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1' ||
     window.location.protocol === 'file:';
   const playUrlBit = isLocal ? '' : ` 👉 ${window.location.origin}${window.location.pathname}`;
-  const shareText = `🫓 ¡Serví ${game.arepasServed} arepas (${game.score} pts, combo x${game.maxCombo})${blackoutBit} en Arepera Rush (${modeTag})! Representando a ${city.name} 🇻🇪 ¿Quién me supera?${playUrlBit}`;
+  const shareText = `🫓 ¡Serví ${game.arepasServed} arepas (${game.score} pts, combo x${game.maxCombo})${blackoutBit} en Arepera Rush — ${modeTag}! Sumando para ${city.name} 🇻🇪 ¿Quién me supera?${playUrlBit}`;
 
   el.sharePreviewText.textContent = shareText;
   el.btnShareWhatsapp.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
@@ -1351,6 +1891,7 @@ function goHome() {
   clearTutorialSpotlights();
   el.tutorialBar.hidden = true;
   el.blackoutOverlay.hidden = true;
+  el.rainOverlay.hidden = true;
   el.screenGame.classList.remove('active');
   el.screenHome.classList.add('active');
   refreshHomeUI();
@@ -1372,14 +1913,12 @@ function resumeGame() {
 
 // ==================== DRAG & DROP INTERACTIVO ====================
 function bindDragAndDrop() {
-  // Iniciar drag desde el bowl de masa
   el.btnAddMasa.addEventListener('dragstart', (ev) => {
     dragPayload = { type: 'masa' };
     ev.dataTransfer.setData('text/plain', 'masa');
     ev.dataTransfer.effectAllowed = 'move';
   });
 
-  // Iniciar drag desde una arepa dorada en el budare
   el.budareGrid.addEventListener('dragstart', (ev) => {
     const slotBtn = ev.target.closest('[data-budare-slot]');
     if (!slotBtn) return;
@@ -1394,7 +1933,6 @@ function bindDragAndDrop() {
     ev.dataTransfer.effectAllowed = 'move';
   });
 
-  // Iniciar drag desde un ingrediente del baño maría
   el.ingredientsGrid.addEventListener('dragstart', (ev) => {
     const btn = ev.target.closest('[data-ingredient]');
     if (!btn) return;
@@ -1403,7 +1941,6 @@ function bindDragAndDrop() {
     ev.dataTransfer.effectAllowed = 'copy';
   });
 
-  // Iniciar drag desde la arepa en la tabla hacia un cliente o el basurero
   el.boardArepaSlot.addEventListener('dragstart', (ev) => {
     if (!game || !game.board.hasArepa) {
       ev.preventDefault();
@@ -1419,16 +1956,13 @@ function bindDragAndDrop() {
     document.querySelectorAll('.drop-hover').forEach((n) => n.classList.remove('drop-hover'));
   });
 
-  // Zona de drop: Budare (recibe masa)
   el.budareGrid.addEventListener('dragover', (ev) => {
     if (dragPayload?.type === 'masa') {
       ev.preventDefault();
       el.budareGrid.classList.add('drop-hover');
     }
   });
-  el.budareGrid.addEventListener('dragleave', () => {
-    el.budareGrid.classList.remove('drop-hover');
-  });
+  el.budareGrid.addEventListener('dragleave', () => el.budareGrid.classList.remove('drop-hover'));
   el.budareGrid.addEventListener('drop', (ev) => {
     ev.preventDefault();
     el.budareGrid.classList.remove('drop-hover');
@@ -1438,16 +1972,13 @@ function bindDragAndDrop() {
     }
   });
 
-  // Zona de drop: Tabla de madera (recibe arepa dorada del budare o ingredientes)
   el.prepBoardDrop.addEventListener('dragover', (ev) => {
     if (dragPayload?.type === 'budare-arepa' || dragPayload?.type === 'ingredient') {
       ev.preventDefault();
       el.prepBoardDrop.classList.add('drop-hover');
     }
   });
-  el.prepBoardDrop.addEventListener('dragleave', () => {
-    el.prepBoardDrop.classList.remove('drop-hover');
-  });
+  el.prepBoardDrop.addEventListener('dragleave', () => el.prepBoardDrop.classList.remove('drop-hover'));
   el.prepBoardDrop.addEventListener('drop', (ev) => {
     ev.preventDefault();
     el.prepBoardDrop.classList.remove('drop-hover');
@@ -1458,7 +1989,6 @@ function bindDragAndDrop() {
     }
   });
 
-  // Zona de drop: Clientes en la barra (recibe arepa armada de la tabla)
   el.customersRow.addEventListener('dragover', (ev) => {
     if (dragPayload?.type !== 'board-arepa') return;
     const spot = ev.target.closest('[data-customer-slot]');
@@ -1483,16 +2013,13 @@ function bindDragAndDrop() {
     }
   });
 
-  // Zona de drop: Basurero
   el.btnTrashBoard.addEventListener('dragover', (ev) => {
     if (dragPayload?.type === 'board-arepa' || dragPayload?.type === 'budare-arepa') {
       ev.preventDefault();
       el.btnTrashBoard.classList.add('drop-hover');
     }
   });
-  el.btnTrashBoard.addEventListener('dragleave', () => {
-    el.btnTrashBoard.classList.remove('drop-hover');
-  });
+  el.btnTrashBoard.addEventListener('dragleave', () => el.btnTrashBoard.classList.remove('drop-hover'));
   el.btnTrashBoard.addEventListener('drop', (ev) => {
     ev.preventDefault();
     el.btnTrashBoard.classList.remove('drop-hover');
@@ -1513,10 +2040,32 @@ function bindEvents() {
     saveProgress(progress);
   });
 
-  el.btnPlayRush.addEventListener('click', () => startGame('rush', false));
-  el.btnPlaySurvival.addEventListener('click', () => startGame('survival', false));
-  el.btnOpenTutorial.addEventListener('click', () => startGame('rush', true));
+  el.btnOpenCampaign.addEventListener('click', () => {
+    renderCampaignModal();
+    openModal(el.modalCampaign);
+  });
+
+  el.campaignDaysList.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-start-campaign-day]');
+    if (!btn) return;
+    startGame('campaign', { campaignDay: Number(btn.dataset.startCampaignDay) });
+  });
+
+  el.btnPlayDaily.addEventListener('click', () => startGame('daily'));
+  el.btnPlayRush.addEventListener('click', () => startGame('rush'));
+  el.btnPlaySurvival.addEventListener('click', () => startGame('survival'));
+  el.btnOpenTutorial.addEventListener('click', () => startGame('rush', { forceTutorial: true }));
   el.btnSkipTutorial.addEventListener('click', () => finishTutorialAndBeginShift(true));
+
+  el.btnOpenAlbum.addEventListener('click', () => {
+    renderAlbumModal();
+    openModal(el.modalAlbum);
+  });
+
+  el.btnOpenCities.addEventListener('click', () => {
+    openModal(el.modalCities);
+    renderCitiesModal();
+  });
 
   const toggleMute = () => {
     progress.muted = !progress.muted;
@@ -1546,7 +2095,7 @@ function bindEvents() {
   el.btnPause.addEventListener('click', pauseGame);
   el.btnResume.addEventListener('click', resumeGame);
   el.btnResumeX.addEventListener('click', resumeGame);
-  el.btnRestart.addEventListener('click', () => startGame(game ? game.mode : 'rush', false));
+  el.btnRestart.addEventListener('click', () => startGame(lastStartOpts.mode, { campaignDay: lastStartOpts.campaignDay }));
   el.btnPauseRecipes.addEventListener('click', () => {
     el.modalPause.hidden = true;
     renderRecipesModal();
@@ -1619,7 +2168,9 @@ function bindEvents() {
     }
   });
 
-  el.btnPlayAgain.addEventListener('click', () => startGame(game ? game.mode : 'rush', false));
+  el.btnPlayAgain.addEventListener('click', () =>
+    startGame(lastStartOpts.mode, { campaignDay: lastStartOpts.campaignDay })
+  );
   el.btnResultsShop.addEventListener('click', () => {
     el.modalResults.hidden = true;
     renderShopModal();
@@ -1639,6 +2190,7 @@ function bindEvents() {
 
   el.btnAddMasa.addEventListener('click', () => addMasaToSlot(-1));
   el.btnTrashBoard.addEventListener('click', clearBoard);
+  el.btnFryer.addEventListener('click', interactFryer);
 
   el.budareGrid.addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-budare-slot]');
@@ -1659,6 +2211,11 @@ function bindEvents() {
   });
 
   el.customersRow.addEventListener('click', (ev) => {
+    const vivoBtn = ev.target.closest('[data-bust-vivo]');
+    if (vivoBtn) {
+      bustVivo(Number(vivoBtn.dataset.bustVivo));
+      return;
+    }
     const spot = ev.target.closest('[data-customer-slot]');
     if (!spot) return;
     deliverToCustomer(Number(spot.dataset.customerSlot));
@@ -1672,14 +2229,12 @@ function bindEvents() {
     deliverToCustomer(Number(spot.dataset.customerSlot));
   });
 
-  // Auto-pausar si el usuario cambia de pestaña o minimiza en móvil
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && game && game.running && !game.paused && !game.over) {
       pauseGame();
     }
   });
 
-  // Linterna del Bajón de Luz
   const moveFlashlight = (clientX, clientY) => {
     if (!game || game.blackoutLeft <= 0) return;
     el.blackoutOverlay.style.setProperty('--light-x', `${clientX}px`);
@@ -1694,7 +2249,6 @@ function bindEvents() {
     { passive: true }
   );
 
-  // Atajos de teclado
   window.addEventListener('keydown', (ev) => {
     if (!game || !game.running || game.over) return;
     if (ev.key === 'Escape') {
@@ -1708,6 +2262,11 @@ function bindEvents() {
     if (k === 'm') {
       ev.preventDefault();
       addMasaToSlot(-1);
+      return;
+    }
+    if (k === 'f') {
+      ev.preventDefault();
+      interactFryer();
       return;
     }
     if (ev.code === 'Space') {

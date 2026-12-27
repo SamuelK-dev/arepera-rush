@@ -7,20 +7,28 @@ const DEFAULT_STATE = {
   tutorialDone: false,
   theme: 'clasica',
   unlockedThemes: ['clasica'],
+  campaignDayUnlocked: 1,
+  campaignStars: {},
+  unlockedCards: [],
+  dailyBest: {}, // { 'YYYY-MM-DD': { score, arepas } }
   upgrades: {
     budareSlots: 0,
     budareSpeed: 0,
     plantaElectrica: 0,
     salsaSecreta: 0,
+    freidoraTurbo: 0,
+    tvBeisbol: 0,
   },
   best: {
     rush: { score: 0, arepas: 0, maxCombo: 0 },
     survival: { score: 0, arepas: 0, maxCombo: 0 },
+    daily: { score: 0, arepas: 0, maxCombo: 0 },
   },
   totals: {
     gamesPlayed: 0,
     arepasServed: 0,
     blackoutsSurvived: 0,
+    tequenosServed: 0,
   },
 };
 
@@ -39,6 +47,7 @@ export function loadProgress() {
       best: {
         rush: { ...DEFAULT_STATE.best.rush, ...(parsed.best?.rush || {}) },
         survival: { ...DEFAULT_STATE.best.survival, ...(parsed.best?.survival || {}) },
+        daily: { ...DEFAULT_STATE.best.daily, ...(parsed.best?.daily || {}) },
       },
       totals: {
         ...DEFAULT_STATE.totals,
@@ -47,6 +56,11 @@ export function loadProgress() {
       unlockedThemes: Array.isArray(parsed.unlockedThemes)
         ? Array.from(new Set(['clasica', ...parsed.unlockedThemes]))
         : ['clasica'],
+      unlockedCards: Array.isArray(parsed.unlockedCards)
+        ? Array.from(new Set(parsed.unlockedCards))
+        : [],
+      campaignStars: parsed.campaignStars || {},
+      dailyBest: parsed.dailyBest || {},
     };
   } catch {
     return structuredClone(DEFAULT_STATE);

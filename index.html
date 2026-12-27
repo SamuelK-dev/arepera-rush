@@ -50,20 +50,33 @@
         </div>
 
         <div class="mode-grid">
-          <button id="btn-play-rush" class="btn-primary btn-play" type="button">
-            <span class="btn-play-title">🔥 Modo Rush (90s)</span>
-            <span class="btn-play-sub" id="best-rush-label">Récord: 0 pts</span>
+          <button id="btn-open-campaign" class="btn-primary btn-play" type="button">
+            <span class="btn-play-title">🗺️ Campaña</span>
+            <span class="btn-play-sub" id="campaign-progress-label">Día 1 · Inauguración</span>
           </button>
-          <button id="btn-play-survival" class="btn-secondary btn-play" type="button">
-            <span class="btn-play-title">🌙 Turno Infinito</span>
-            <span class="btn-play-sub" id="best-survival-label">3 vidas · Récord: 0 pts</span>
+          <button id="btn-play-daily" class="btn-daily btn-play" type="button">
+            <span class="btn-play-title" id="daily-title-label">📅 Reto Diario</span>
+            <span class="btn-play-sub" id="daily-sub-label">El Beta de Hoy</span>
           </button>
         </div>
 
-        <div class="home-actions">
-          <button id="btn-open-tutorial" class="btn-tile" type="button">🎓 Tutorial</button>
+        <div class="mode-grid mode-grid-compact">
+          <button id="btn-play-rush" class="btn-tile btn-play-mini" type="button">
+            <strong>🔥 Rush 90s</strong>
+            <span id="best-rush-label">Récord: 0</span>
+          </button>
+          <button id="btn-play-survival" class="btn-secondary btn-play-mini" type="button">
+            <strong>🌙 Infinito</strong>
+            <span id="best-survival-label">Récord: 0</span>
+          </button>
+        </div>
+
+        <div class="home-actions home-actions-phase2">
           <button id="btn-open-shop" class="btn-tile" type="button">🛒 Tienda</button>
-          <button id="btn-open-recipes" class="btn-tile" type="button">📖 Recetas</button>
+          <button id="btn-open-album" class="btn-tile" type="button">🃏 <span id="home-album-count">0/14</span></button>
+          <button id="btn-open-cities" class="btn-tile" type="button">🏆 Ciudades</button>
+          <button id="btn-open-recipes" class="btn-tile btn-icon-only" type="button" title="Recetario" aria-label="Recetario">📖</button>
+          <button id="btn-open-tutorial" class="btn-tile btn-icon-only" type="button" title="Tutorial" aria-label="Tutorial">🎓</button>
           <button id="btn-home-mute" class="btn-tile btn-icon-only" type="button" aria-label="Silenciar sonido">🔊</button>
         </div>
 
@@ -88,9 +101,10 @@
 
         <div class="hud-center">
           <div class="hud-score-box">
-            <span class="hud-score-label">Puntos</span>
+            <span class="hud-score-label" id="hud-score-label">Puntos</span>
             <strong id="hud-score">0</strong>
           </div>
+          <div class="hud-goal" id="hud-goal" hidden>🫓 0/6</div>
           <div class="hud-combo" id="hud-combo" hidden>x1</div>
           <div class="hud-boost" id="hud-boost" hidden>x2 VIRAL</div>
         </div>
@@ -125,6 +139,10 @@
           <div class="window-sign" aria-hidden="true">AREPERA EL BUDARE</div>
           <div class="window-avila" aria-hidden="true"></div>
           <div class="window-stars" aria-hidden="true"></div>
+          <div id="rain-overlay" class="rain-overlay" hidden aria-hidden="true"></div>
+          <div id="window-tv" class="window-tv" hidden aria-hidden="true">
+            <span class="tv-screen">⚾ LVBP</span>
+          </div>
 
           <!-- Puestos donde entran caminando los clientes -->
           <div id="customers-row" class="customers-stage-row"></div>
@@ -198,11 +216,27 @@
             </div>
           </div>
 
-          <!-- ESTACIÓN DERECHA: NEVERA DE BEBIDAS + BASURERO -->
+          <!-- ESTACIÓN DERECHA: FREIDORA TEQUEÑOS + NEVERA + BASURERO -->
           <div class="counter-station fridge-station">
             <div class="station-ribbon">
-              <span>🧊 Nevera</span>
+              <span>🧊 Extras</span>
             </div>
+
+            <button
+              id="btn-fryer"
+              class="fryer-btn"
+              type="button"
+              title="Freír ración de tequeños (Tecla F)"
+            >
+              <div id="fryer-icon" class="fryer-icon"></div>
+              <div class="fryer-info">
+                <strong id="fryer-label">Tequeños</strong>
+                <span id="fryer-sub">Freír · F</span>
+                <div class="fryer-progress" id="fryer-progress" hidden>
+                  <div class="fryer-progress-fill" id="fryer-progress-fill"></div>
+                </div>
+              </div>
+            </button>
 
             <div class="glass-fridge">
               <div class="fridge-glass-glare" aria-hidden="true"></div>
@@ -217,7 +251,7 @@
               title="Limpiar tabla / botar arepa (Tecla Supr)"
             >
               <span class="trash-icon">🗑</span>
-              <span>Basurero</span>
+              <span>Basura</span>
             </button>
           </div>
         </section>
@@ -231,6 +265,42 @@
       <!-- Capa de efectos (monedas, textos, arepas volando) -->
       <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
     </section>
+
+    <!-- ==================== MODAL: CAMPAÑA ==================== -->
+    <div id="modal-campaign" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-wide">
+        <div class="modal-header">
+          <h2>🗺️ Campaña Arepera</h2>
+          <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
+        </div>
+        <p class="modal-tip" style="margin-bottom:10px;">Supera la meta de arepas de cada día para desbloquear nuevas estaciones, eventos y bonos de monedas.</p>
+        <div id="campaign-days-list" class="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ÁLBUM COLECCIONABLE ==================== -->
+    <div id="modal-album" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-wide">
+        <div class="modal-header">
+          <h2>🃏 Sabores de Venezuela</h2>
+          <span class="wallet-pill" id="album-progress-pill">0 / 14</span>
+          <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
+        </div>
+        <div id="album-grid" class="album-grid"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: GUERRA DE CIUDADES ==================== -->
+    <div id="modal-cities" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-wide">
+        <div class="modal-header">
+          <h2>🏆 Guerra de Ciudades</h2>
+          <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
+        </div>
+        <p class="modal-tip" id="cities-mode-note" style="margin-bottom:10px;">Cada arepa que sirves suma puntos para tu ciudad esta semana.</p>
+        <div id="cities-standings-list" class="cities-list"></div>
+      </div>
+    </div>
 
     <!-- ==================== MODAL: RECETARIO ==================== -->
     <div id="modal-recipes" class="modal-backdrop" hidden>

@@ -249,6 +249,25 @@ export function renderDrinkSVG(id, size = 38) {
   return `<img src="./assets/drink-papelon.webp" style="height:${size}px;width:auto;" class="sprite-img drink-sprite" alt="Papelón con Limón" draggable="false" />`;
 }
 
+export function renderTequenoIcon(size = 34) {
+  return `<svg width="${size}" height="${Math.round(size * 0.84)}" viewBox="0 0 64 54" class="ing-sprite" aria-hidden="true">
+    <defs>
+      <linearGradient id="teqGold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FCE08B"/>
+        <stop offset="55%" stop-color="#E59A2B"/>
+        <stop offset="100%" stop-color="#A85C10"/>
+      </linearGradient>
+    </defs>
+    <g stroke="#4A2511" stroke-width="2.4" stroke-linejoin="round">
+      <rect x="7" y="18" width="38" height="14" rx="6" fill="url(#teqGold)" transform="rotate(-18 26 25)"/>
+      <rect x="16" y="24" width="40" height="14" rx="6" fill="url(#teqGold)" transform="rotate(-10 36 31)"/>
+      <rect x="13" y="34" width="40" height="13" rx="6" fill="url(#teqGold)" transform="rotate(4 33 40)"/>
+    </g>
+    <path d="M48 25 Q56 26 55 32 Q51 35 47 32 Z" fill="#FFFDF5" stroke="#D1C7B2" stroke-width="1.5"/>
+    <path d="M18 18 L24 25 M29 14 L34 22 M25 27 L31 35 M37 26 L42 34" stroke="#B66B17" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+  </svg>`;
+}
+
 export function renderCustomerAvatar(customer, mood = 'happy', width = 104, height = 114) {
   const moodEmote =
     mood === 'served'
@@ -258,6 +277,42 @@ export function renderCustomerAvatar(customer, mood = 'happy', width = 104, heig
         : mood === 'warn'
           ? '<span class="char-mood-badge warn">⏳</span>'
           : '';
+
+  // Motorizado de Delivery y El Vivo usan ilustración 2.5D dedicada
+  if (customer.id === 'delivery') {
+    return `
+      <div class="char-sprite-box mood-${mood}" style="width:${width}px;height:${height}px;">
+        <svg viewBox="0 0 110 120" class="char-sprite-img" aria-hidden="true">
+          <path d="M20 120 C22 84, 88 84, 90 120 Z" fill="#EA580C" stroke="#2D160B" stroke-width="3"/>
+          <path d="M40 92 L70 92 L65 120 L45 120 Z" fill="#FACC15" opacity="0.9"/>
+          <rect x="47" y="68" width="16" height="16" rx="5" fill="#C78E64"/>
+          <circle cx="55" cy="48" r="24" fill="#C78E64" stroke="#2D160B" stroke-width="3"/>
+          <path d="M27 46 C27 18, 83 18, 83 46 L86 52 L24 52 Z" fill="#F97316" stroke="#2D160B" stroke-width="3"/>
+          <path d="M34 36 Q55 24 76 36 L74 47 Q55 43 36 47 Z" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+          <path d="M39 38 Q50 32 61 36" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.7"/>
+          <path d="M45 58 Q55 66 65 58" stroke="#2D160B" stroke-width="3" stroke-linecap="round" fill="none"/>
+        </svg>
+        ${moodEmote}
+      </div>`;
+  }
+
+  if (customer.id === 'vivo') {
+    return `
+      <div class="char-sprite-box mood-warn" style="width:${width}px;height:${height}px;">
+        <svg viewBox="0 0 110 120" class="char-sprite-img" aria-hidden="true">
+          <path d="M20 120 C22 84, 88 84, 90 120 Z" fill="#374151" stroke="#111827" stroke-width="3"/>
+          <path d="M38 92 L55 106 L72 92" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="55" cy="48" r="24" fill="#D29A6E" stroke="#2D160B" stroke-width="3"/>
+          <path d="M28 40 C30 22, 80 22, 82 40 Z" fill="#111827"/>
+          <path d="M24 39 L88 34 L86 43 L26 44 Z" fill="#D93829" stroke="#111827" stroke-width="2.2"/>
+          <circle cx="46" cy="49" r="3" fill="#111"/>
+          <circle cx="64" cy="49" r="3" fill="#111"/>
+          <path d="M40 43 L52 46 M70 43 L58 46" stroke="#111" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M44 60 Q56 64 67 56" stroke="#2D160B" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+        </svg>
+        <span class="char-mood-badge angry">😏</span>
+      </div>`;
+  }
 
   return `
     <div class="char-sprite-box mood-${mood}" style="width:${width}px;height:${height}px;">

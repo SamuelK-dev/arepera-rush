@@ -168,14 +168,14 @@ const BASE_FILLING_IDS = [
 
 const CUSTOM_ORDER_TITLES = ['Al Gusto', 'A mi manera', 'Combinada', 'Especial'];
 
-export function generateOrderRecipe(arepasServed = 0) {
+export function generateOrderRecipe(arepasServed = 0, rng = Math.random) {
   const difficulty = arepasServed < 3 ? 1 : 2;
-  const roll = Math.random();
+  const roll = rng();
 
   // ~45% clásicas famosas del recetario
   if (roll < 0.45) {
     const pool = RECIPES.filter((r) => r.minDifficulty <= difficulty);
-    return pool[Math.floor(Math.random() * pool.length)];
+    return pool[Math.floor(rng() * pool.length)];
   }
 
   // ~28% simples / populares (solo pollo, solo carne, pollo y carne, tajada con queso, etc.)
@@ -183,7 +183,7 @@ export function generateOrderRecipe(arepasServed = 0) {
     const simplePool = NAMED_COMBOS.filter((c) =>
       difficulty === 1 ? c.ingredients.length <= 2 : true
     );
-    const pick = simplePool[Math.floor(Math.random() * simplePool.length)];
+    const pick = simplePool[Math.floor(rng() * simplePool.length)];
     return {
       id: `named_${pick.ingredients.join('_')}`,
       name: pick.name,
@@ -193,18 +193,22 @@ export function generateOrderRecipe(arepasServed = 0) {
   }
 
   // ~27% combinación completamente aleatoria (1 a 3 ingredientes según progreso)
-  const countRoll = Math.random();
+  const countRoll = rng();
   let count = 2;
   if (countRoll < 0.25) count = 1;
   else if (difficulty >= 2 && countRoll > 0.65) count = 3;
 
-  const shuffled = [...BASE_FILLING_IDS].sort(() => Math.random() - 0.5);
-  const picked = shuffled.slice(0, count);
+  const poolCopy = [...BASE_FILLING_IDS];
+  for (let i = poolCopy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [poolCopy[i], poolCopy[j]] = [poolCopy[j], poolCopy[i]];
+  }
+  const picked = poolCopy.slice(0, count);
   const known = findKnownName(picked);
 
   return {
     id: `custom_${picked.slice().sort().join('_')}`,
-    name: known || CUSTOM_ORDER_TITLES[Math.floor(Math.random() * CUSTOM_ORDER_TITLES.length)],
+    name: known || CUSTOM_ORDER_TITLES[Math.floor(rng() * CUSTOM_ORDER_TITLES.length)],
     ingredients: picked,
     reward: 11 + picked.length * 5,
   };
@@ -299,6 +303,120 @@ export const CUSTOMERS = [
     happyLines: ['¡SE HIZO VIRAL! 🔥', '¡10/10 en TikTok!', '¡Etiquetados!'],
     angryLines: ['¡Cero estrellas en el story!', '¡Qué mal servicio!'],
   },
+  {
+    id: 'delivery',
+    name: 'El Delivery',
+    archetype: 'Combo completo (Arepa + Tequeños + Bebida) · x1.8',
+    patienceSec: 42,
+    tipBonus: 1.8,
+    isDelivery: true,
+    skin: '#C78E64',
+    shirt: '#EA580C',
+    hair: '#1E1A18',
+    hat: 'helmet',
+    lines: ['¡Retiro pa Las Mercedes!', '¡Pedido urgente de la app!', '¡El cliente está esperando!'],
+    happyLines: ['¡5 estrellas en la app! 🛵', '¡Saliendo a toda mecha!', '¡Propinón confirmado!'],
+    angryLines: ['¡Cancelaron el pedido!', '¡Demasiada demora, pana!'],
+  },
+];
+
+export const VIVO_CUSTOMER = {
+  id: 'vivo',
+  name: 'El Vivo del Fiado',
+  lines: ['¡Anótamelo ahí, el viernes te pago!', '¡Fíame esta, somos panas!', '¡Mañana te paso Pago Móvil!'],
+  bustedLines: ['¡Epa, era jodiendo! 😂', '¡Qué pilas estás, pana!', '¡Bueno pues, me voy!'],
+};
+
+export const CAMPAIGN_DAYS = [
+  {
+    day: 1,
+    title: 'Día 1 · Inauguración',
+    subtitle: 'Aprende el ritmo del budare y las arepas clásicas.',
+    duration: 70,
+    goalArepas: 6,
+    rewardCoins: 60,
+    allowTequenos: false,
+    allowDelivery: false,
+    allowVivo: false,
+    events: [],
+  },
+  {
+    day: 2,
+    title: 'Día 2 · ¡Llegaron los Tequeños!',
+    subtitle: 'Se estrena la freidora de tequeños junto a las bebidas.',
+    duration: 80,
+    goalArepas: 8,
+    rewardCoins: 85,
+    allowTequenos: true,
+    allowDelivery: false,
+    allowVivo: false,
+    events: ['blackout'],
+  },
+  {
+    day: 3,
+    title: 'Día 3 · Palo de Agua y Vivos',
+    subtitle: 'Aguanta el aguacero y no dejes que El Vivo te coma fiado.',
+    duration: 85,
+    goalArepas: 10,
+    rewardCoins: 110,
+    allowTequenos: true,
+    allowDelivery: false,
+    allowVivo: true,
+    events: ['rain', 'blackout'],
+  },
+  {
+    day: 4,
+    title: 'Día 4 · Fiebre de Delivery',
+    subtitle: 'Llegan motorizados pidiendo combos completos (x1.8).',
+    duration: 90,
+    goalArepas: 11,
+    rewardCoins: 140,
+    allowTequenos: true,
+    allowDelivery: true,
+    allowVivo: true,
+    events: ['rain', 'blackout'],
+  },
+  {
+    day: 5,
+    title: 'Día 5 · Caracas vs. Magallanes',
+    subtitle: 'Noche de estadio: ráfagas x2 y toda la cocina a millón.',
+    duration: 95,
+    goalArepas: 13,
+    rewardCoins: 180,
+    allowTequenos: true,
+    allowDelivery: true,
+    allowVivo: true,
+    events: ['baseball', 'blackout'],
+  },
+  {
+    day: 6,
+    title: 'Día 6 · Maestro Arepero 24H',
+    subtitle: 'Todos los eventos, combos y clientes al máximo nivel.',
+    duration: 105,
+    goalArepas: 15,
+    rewardCoins: 240,
+    allowTequenos: true,
+    allowDelivery: true,
+    allowVivo: true,
+    events: ['rain', 'baseball', 'blackout'],
+  },
+];
+
+export const ALBUM_CARDS = [
+  { id: 'recipe_pelua', title: 'La Pelúa', category: 'Receta', icon: './assets/arepa-pelua.webp', desc: 'Carne mechada jugosa con montaña de queso amarillo rallado.' },
+  { id: 'recipe_reina', title: 'Reina Pepiada', category: 'Receta', icon: './assets/arepa-reina.webp', desc: 'Creada en Caracas en los 50 en honor a Susana Duijm, Miss Mundo.' },
+  { id: 'recipe_domino', title: 'La Dominó', category: 'Receta', icon: './assets/arepa-domino.webp', desc: 'Blanco y negro como las fichas en una tranca de domingo.' },
+  { id: 'recipe_catira', title: 'La Catira', category: 'Receta', icon: './assets/arepa-catira.webp', desc: 'Pollo mechado con queso amarillo — favorita de toda la vida.' },
+  { id: 'recipe_sifrina', title: 'La Sifrina', category: 'Receta', icon: './assets/arepa-sifrina.webp', desc: 'Una Reina Pepiada con extra de queso amarillo para lucirse.' },
+  { id: 'recipe_pabellon', title: 'La Pabellón', category: 'Receta', icon: './assets/arepa-pabellon.webp', desc: 'El plato nacional completo metido dentro de una arepa dorada.' },
+  { id: 'item_tequenos', title: 'Tequeños Crujientes', category: 'Estación', emoji: '🧀', desc: 'No existe fiesta venezolana oficial si no salen tequeños calientes.' },
+  { id: 'char_pana', title: 'El Pana', category: 'Cliente', icon: './assets/char-pana.webp', desc: 'Siempre buena vibra. Nunca falla en la barra a cualquier hora.' },
+  { id: 'char_oficinista', title: 'La Apurada', category: 'Cliente', icon: './assets/char-oficinista.webp', desc: 'Tiene 10 minutos de almuerzo pero paga tremenda propina.' },
+  { id: 'char_rumbero', title: 'El Rumbero 3AM', category: 'Cliente', icon: './assets/char-rumbero.webp', desc: 'Llega después de la rumba buscando resurrección en el budare.' },
+  { id: 'char_maracucho', title: 'El Maracucho', category: 'Cliente', icon: './assets/char-maracucho.webp', desc: '¡Qué molleja de buen diente! Exigente pero súper generoso.' },
+  { id: 'char_influencer', title: 'La Influencer', category: 'Cliente', icon: './assets/char-influencer.webp', desc: 'Si la atiendes en verde, te vuelve viral en TikTok (x2 pts).' },
+  { id: 'char_delivery', title: 'El Delivery', category: 'Especial', emoji: '🛵', desc: 'Pide el combo completo de arepa + tequeños + bebida (x1.8).' },
+  { id: 'event_blackout', title: 'Sobreviví al Bajón', category: 'Hazaña', emoji: '⚡', desc: 'Cocinaste a oscuras con linterna y no dejaste enfriar el budare.' },
 ];
 
 export const CITIES = [
@@ -345,6 +463,22 @@ export const UPGRADES = [
     maxLevel: 3,
     costs: [100, 220, 380],
     icon: '🥑',
+  },
+  {
+    id: 'freidoraTurbo',
+    name: 'Freidora de Tequeños Turbo',
+    desc: 'Fríe los tequeños 30% más rápido y da +25% extra por combo con tequeños.',
+    maxLevel: 2,
+    costs: [110, 240],
+    icon: '🧀',
+  },
+  {
+    id: 'tvBeisbol',
+    name: 'TV con Béisbol en Vivo',
+    desc: 'Aparece en tu ventana y entretiene a los clientes (+18% paciencia global).',
+    maxLevel: 1,
+    costs: [170],
+    icon: '📺',
   },
 ];
 
