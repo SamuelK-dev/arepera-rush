@@ -12,7 +12,7 @@
   - `arepa-tajadas.webp` (Solo Tajadas)
 - [ ] **Arepas mezcladas en 2.5D HD** (mismo estilo de `arepa-mixta.webp`, ingredientes lado a lado/combinados pintados a mano):
   - `Tajada con Queso`, `Carne con Queso Blanco`, `Pollo con Queso Blanco`, `Carne con Tajadas`, `Caraotas con Tajadas`, `Mixta con Queso`, `Pollo + Aguacate + Queso Blanco`, `Queso + Aguacate`, y variantes random populares.
-- [ ] Música de fondo opcional (ritmo criollo/cuatro alegre loopeado con control independiente de SFX).
+- [x] Música de fondo criolla opcional (cuatro venezolano, maracas, bajo y melodía sintetizada en Web Audio API, con ritmo dinámico en urgencia y filtro en bajón de luz).
 
 ## Fase 2 — Viralidad & Retención
 - [x] Modo Campaña progresivo (6 días con metas, estrellas y recompensas).

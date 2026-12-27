@@ -4,6 +4,7 @@ const DEFAULT_STATE = {
   city: 'caracas',
   coins: 60,
   muted: false,
+  musicMuted: false,
   tutorialDone: false,
   theme: 'clasica',
   unlockedThemes: ['clasica'],

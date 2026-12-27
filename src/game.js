@@ -34,6 +34,7 @@ const CUSTOMER_SLOTS = 3;
 
 const progress = loadProgress();
 sound.setMuted(progress.muted);
+sound.setMusicMuted(progress.musicMuted);
 
 // ==================== REFERENCIAS DOM ====================
 const el = {
@@ -57,6 +58,7 @@ const el = {
   btnOpenAlbum: document.getElementById('btn-open-album'),
   btnOpenCities: document.getElementById('btn-open-cities'),
   btnOpenRecipes: document.getElementById('btn-open-recipes'),
+  btnHomeMusic: document.getElementById('btn-home-music'),
   btnHomeMute: document.getElementById('btn-home-mute'),
 
   hudCity: document.getElementById('hud-city'),
@@ -72,6 +74,7 @@ const el = {
   hudLives: document.getElementById('hud-lives'),
   btnPause: document.getElementById('btn-pause'),
   btnGameRecipes: document.getElementById('btn-game-recipes'),
+  btnGameMusic: document.getElementById('btn-game-music'),
   btnGameMute: document.getElementById('btn-game-mute'),
 
   eventBanner: document.getElementById('event-banner'),
@@ -264,6 +267,30 @@ function updateMuteButtons() {
   const icon = progress.muted ? '🔇' : '🔊';
   el.btnHomeMute.textContent = icon;
   el.btnGameMute.textContent = icon;
+
+  const musicOff = Boolean(progress.musicMuted);
+  el.btnHomeMusic.textContent = musicOff ? '🎵' : '🎵';
+  el.btnGameMusic.textContent = musicOff ? '🎵' : '🎵';
+  el.btnHomeMusic.classList.toggle('btn-music-off', musicOff);
+  el.btnGameMusic.classList.toggle('btn-music-off', musicOff);
+}
+
+function syncMusicMood() {
+  if (progress.musicMuted) return;
+  if (!game || !game.running || game.over) {
+    sound.setMusicMood('menu');
+    return;
+  }
+  if (game.blackoutLeft > 0) {
+    sound.setMusicMood('blackout');
+    return;
+  }
+  const urgentClock = game.mode !== 'survival' && !game.tutorialActive && game.timeLeft <= 15;
+  if (urgentClock || game.baseballLeft > 0 || game.viralBoostLeft > 0) {
+    sound.setMusicMood('urgent');
+    return;
+  }
+  sound.setMusicMood('normal');
 }
 
 function refreshHomeUI() {
@@ -1728,6 +1755,7 @@ function updateSimulation(dt) {
   }
 
   if (customersChanged) renderCustomers();
+  syncMusicMood();
   renderHUD();
 }
 
@@ -1769,6 +1797,8 @@ function startGame(mode, { forceTutorial = false, campaignDay = null } = {}) {
 
   cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(step);
+  if (!progress.musicMuted) sound.startMusic();
+  syncMusicMood();
 }
 
 function finishGame(title) {
@@ -1894,6 +1924,7 @@ function goHome() {
   el.rainOverlay.hidden = true;
   el.screenGame.classList.remove('active');
   el.screenHome.classList.add('active');
+  syncMusicMood();
   refreshHomeUI();
 }
 
@@ -2076,6 +2107,29 @@ function bindEvents() {
   el.btnHomeMute.addEventListener('click', toggleMute);
   el.btnGameMute.addEventListener('click', toggleMute);
 
+  const toggleMusic = () => {
+    progress.musicMuted = !progress.musicMuted;
+    sound.setMusicMuted(progress.musicMuted);
+    if (!progress.musicMuted) {
+      sound.startMusic();
+      syncMusicMood();
+    }
+    saveProgress(progress);
+    updateMuteButtons();
+  };
+  el.btnHomeMusic.addEventListener('click', toggleMusic);
+  el.btnGameMusic.addEventListener('click', toggleMusic);
+
+  // Iniciar música suavemente en el primer gesto del usuario (requisito autoplay móvil)
+  const unlockAudioOnce = () => {
+    if (!progress.musicMuted) {
+      sound.startMusic();
+      syncMusicMood();
+    }
+  };
+  window.addEventListener('pointerdown', unlockAudioOnce, { once: true });
+  window.addEventListener('keydown', unlockAudioOnce, { once: true });
+
   el.btnOpenRecipes.addEventListener('click', () => {
     renderRecipesModal();
     openModal(el.modalRecipes);
@@ -2230,8 +2284,14 @@ function bindEvents() {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && game && game.running && !game.paused && !game.over) {
-      pauseGame();
+    if (document.hidden) {
+      sound.stopMusic();
+      if (game && game.running && !game.paused && !game.over) {
+        pauseGame();
+      }
+    } else if (!progress.musicMuted) {
+      sound.startMusic();
+      syncMusicMood();
     }
   });
 
