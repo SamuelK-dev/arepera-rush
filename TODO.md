@@ -3,15 +3,10 @@
 ## Arte & Pulido Visual
 - [x] 8/8 iconos de ingredientes en 2.5D HD WebP (`carne, pollo, quesoAmarillo, quesoBlanco, aguacate, caraotas, tajadas, guasacaca`).
 - [x] 7/7 personajes venezolanos en 2.5D HD WebP (`pana, oficinista, rumbero, maracucho, influencer, delivery, vivo`).
-- [x] Tequeños, Malta, Papelón, Bowl de Masa, Budare, 3 escenarios y 10 arepas HD (`abierta, carne, pollo, mixta, pelua, reina, domino, catira, sifrina, pabellon`).
-- [ ] **Arepas "Solo X" en 2.5D HD** (igualar el estilo de `arepa-carne.webp` y `arepa-pollo.webp` cuando vuelva la cuota):
-  - `arepa-queso-amarillo.webp` (Solo Queso Amarillo)
-  - `arepa-queso-blanco.webp` (Solo Queso Blanco)
-  - `arepa-aguacate.webp` (Solo Aguacate)
-  - `arepa-caraotas.webp` (Solo Caraotas)
-  - `arepa-tajadas.webp` (Solo Tajadas)
-- [ ] **Arepas mezcladas en 2.5D HD** (mismo estilo de `arepa-mixta.webp`, ingredientes lado a lado/combinados pintados a mano):
-  - `Tajada con Queso`, `Carne con Queso Blanco`, `Pollo con Queso Blanco`, `Carne con Tajadas`, `Caraotas con Tajadas`, `Mixta con Queso`, `Pollo + Aguacate + Queso Blanco`, `Queso + Aguacate`, y variantes random populares.
+- [x] Tequeños, Malta, Papelón, Bowl de Masa, Budare, 3 escenarios y **24 arepas HD** (abierta, 7/7 "Solo X", 6/6 clásicas y 10 mezcladas).
+- [x] **Arepas "Solo X" en 2.5D HD (7/7 completas):** `carne`, `pollo`, `queso-amarillo`, `queso-blanco`, `aguacate`, `caraotas`, `tajadas`.
+- [x] **Arepas mezcladas principales en 2.5D HD (100% de `NAMED_COMBOS` + Queso y Aguacate):** `mixta`, `tajada-queso`, `carne-qblanco`, `pollo-qblanco`, `carne-tajadas`, `caraotas-tajadas`, `mixta-queso`, `pollo-aguacate-qblanco`, `aguacate-qblanco`, `aguacate-qamarillo`.
+- [ ] **Opcional (próxima ventana de cuota):** Últimos 8 pares random menos frecuentes (`carne+aguacate`, `carne+caraotas`, `pollo+caraotas`, `pollo+tajadas`, `doble queso`, `caraotas+qAmarillo`, `tajadas+qAmarillo`, `aguacate+caraotas`, `aguacate+tajadas`) para cubrir el 100% de las combinaciones de 2 ingredientes.
 - [x] Música de fondo criolla opcional (cuatro venezolano, maracas, bajo y melodía sintetizada en Web Audio API, con ritmo dinámico en urgencia y filtro en bajón de luz).
 
 ## Fase 2 — Viralidad & Retención

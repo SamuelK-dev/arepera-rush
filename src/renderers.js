@@ -1,14 +1,31 @@
 const HD_RECIPE_SPRITES = {
   '': { src: './assets/arepa-abierta.webp', alt: 'Arepa Abierta' },
+  // Solo X (7/7 ingredientes base)
   carne: { src: './assets/arepa-carne.webp', alt: 'Arepa Solo Carne' },
   pollo: { src: './assets/arepa-pollo.webp', alt: 'Arepa Solo Pollo' },
-  'carne,pollo': { src: './assets/arepa-mixta.webp', alt: 'Arepa Mixta' },
+  quesoAmarillo: { src: './assets/arepa-queso-amarillo.webp', alt: 'Arepa Solo Queso Amarillo' },
+  quesoBlanco: { src: './assets/arepa-queso-blanco.webp', alt: 'Arepa Solo Queso Blanco' },
+  aguacate: { src: './assets/arepa-aguacate.webp', alt: 'Arepa Solo Aguacate' },
+  caraotas: { src: './assets/arepa-caraotas.webp', alt: 'Arepa Solo Caraotas' },
+  tajadas: { src: './assets/arepa-tajadas.webp', alt: 'Arepa Solo Tajadas' },
+  // Clásicas venezolanas (6/6)
   'carne,quesoAmarillo': { src: './assets/arepa-pelua.webp', alt: 'Arepa Pelúa' },
   'caraotas,quesoBlanco': { src: './assets/arepa-domino.webp', alt: 'Arepa Dominó' },
   'aguacate,pollo': { src: './assets/arepa-reina.webp', alt: 'Arepa Reina Pepiada' },
   'pollo,quesoAmarillo': { src: './assets/arepa-catira.webp', alt: 'Arepa Catira' },
   'aguacate,pollo,quesoAmarillo': { src: './assets/arepa-sifrina.webp', alt: 'Arepa Sifrina' },
   'caraotas,carne,quesoBlanco,tajadas': { src: './assets/arepa-pabellon.webp', alt: 'Arepa Pabellón' },
+  // Combinaciones populares y mezcladas (HD)
+  'carne,pollo': { src: './assets/arepa-mixta.webp', alt: 'Arepa Mixta' },
+  'quesoBlanco,tajadas': { src: './assets/arepa-tajada-queso.webp', alt: 'Arepa Tajada con Queso' },
+  'carne,quesoBlanco': { src: './assets/arepa-carne-qblanco.webp', alt: 'Arepa Carne con Queso Blanco' },
+  'pollo,quesoBlanco': { src: './assets/arepa-pollo-qblanco.webp', alt: 'Arepa Pollo con Queso Blanco' },
+  'carne,tajadas': { src: './assets/arepa-carne-tajadas.webp', alt: 'Arepa Carne con Tajadas' },
+  'caraotas,tajadas': { src: './assets/arepa-caraotas-tajadas.webp', alt: 'Arepa Caraotas con Tajadas' },
+  'carne,pollo,quesoAmarillo': { src: './assets/arepa-mixta-queso.webp', alt: 'Arepa Mixta con Queso' },
+  'aguacate,pollo,quesoBlanco': { src: './assets/arepa-pollo-aguacate-qblanco.webp', alt: 'Arepa Pollo, Aguacate y Queso Blanco' },
+  'aguacate,quesoBlanco': { src: './assets/arepa-aguacate-qblanco.webp', alt: 'Arepa Aguacate con Queso Blanco' },
+  'aguacate,quesoAmarillo': { src: './assets/arepa-aguacate-qamarillo.webp', alt: 'Arepa Aguacate con Queso Amarillo' },
 };
 
 export function renderArepaSVG(ingredients = [], state = 'ready', size = 86) {
