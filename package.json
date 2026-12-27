@@ -1,0 +1,10 @@
+{
+  "name": "arepera-rush",
+  "version": "0.1.0",
+  "description": "Arepera Rush — Videojuego arcade venezolano en navegador (Fase 1 MVP)",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs"
+  }
+}

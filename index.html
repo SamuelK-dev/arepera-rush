@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arepera Rush — ¡A darle al budare!</title>
+  <meta name="description" content="Prepara Pelúas, Reinas Pepiadas, Pabellones y arepas al gusto a toda velocidad, sobrevive a los bajones de luz y reta a tus panas por WhatsApp." />
+  <meta name="theme-color" content="#1A4D8F" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Arepera Rush — ¡A darle al budare!" />
+  <meta property="og:description" content="Juego web venezolano de arepera: asa en el budare, arma rellenos a toda velocidad, aguanta los bajones de luz y representa a tu ciudad." />
+  <meta property="og:image" content="./assets/bg-clasica.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='34' rx='28' ry='20' fill='%23F5B727' stroke='%238A4B08' stroke-width='4'/%3E%3Cellipse cx='24' cy='29' rx='5' ry='3' fill='%239E5116' opacity='0.6'/%3E%3Cellipse cx='40' cy='35' rx='6' ry='3.5' fill='%239E5116' opacity='0.55'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-theme="clasica">
+  <div id="app" class="app-shell">
+    <!-- ==================== PANTALLA DE INICIO ==================== -->
+    <section id="screen-home" class="screen screen-home active" aria-label="Inicio de Arepera Rush">
+      <div class="avila-backdrop" aria-hidden="true">
+        <svg viewBox="0 0 1200 320" preserveAspectRatio="none" class="avila-svg">
+          <path d="M0 320 L0 190 Q140 120 290 155 Q430 60 610 115 Q790 35 970 135 Q1090 105 1200 175 L1200 320 Z" fill="var(--mountain-far)"/>
+          <path d="M0 320 L0 230 Q190 165 370 205 Q580 125 810 185 Q1010 145 1200 220 L1200 320 Z" fill="var(--mountain-near)"/>
+        </svg>
+        <div class="city-lights"></div>
+      </div>
+
+      <main class="home-card">
+        <div class="neon-sign">
+          <span class="neon-badge">ABIERTA 24H</span>
+          <h1 class="brand-title">Arepera Rush</h1>
+          <p class="brand-sub">¡Prende el budare, rellena en el mesón y atiende a tu gente!</p>
+        </div>
+
+        <div class="home-hero-arepa" id="home-hero-arepa"></div>
+
+        <div class="city-picker-block">
+          <label for="city-select" class="field-label">Representas a:</label>
+          <div class="city-row">
+            <select id="city-select" class="city-select"></select>
+            <div class="wallet-pill" title="Tus monedas acumuladas">
+              <span class="coin-dot">🪙</span>
+              <strong id="home-coins">60</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="mode-grid">
+          <button id="btn-play-rush" class="btn-primary btn-play" type="button">
+            <span class="btn-play-title">🔥 Modo Rush (90s)</span>
+            <span class="btn-play-sub" id="best-rush-label">Récord: 0 pts</span>
+          </button>
+          <button id="btn-play-survival" class="btn-secondary btn-play" type="button">
+            <span class="btn-play-title">🌙 Turno Infinito</span>
+            <span class="btn-play-sub" id="best-survival-label">3 vidas · Récord: 0 pts</span>
+          </button>
+        </div>
+
+        <div class="home-actions">
+          <button id="btn-open-tutorial" class="btn-tile" type="button">🎓 Tutorial</button>
+          <button id="btn-open-shop" class="btn-tile" type="button">🛒 Tienda</button>
+          <button id="btn-open-recipes" class="btn-tile" type="button">📖 Recetas</button>
+          <button id="btn-home-mute" class="btn-tile btn-icon-only" type="button" aria-label="Silenciar sonido">🔊</button>
+        </div>
+
+        <p class="controls-hint">
+          Haz clic o arrastra la masa al budare, pasa la arepa dorada al mesón, rellénala y entrégala en la barra.
+        </p>
+      </main>
+    </section>
+
+    <!-- ==================== PANTALLA DE JUEGO (ESCENA 1RA PERSONA) ==================== -->
+    <section id="screen-game" class="screen screen-game" aria-label="Cocina de Arepera Rush">
+      <!-- HUD Superior -->
+      <header class="game-hud">
+        <div class="hud-left">
+          <button id="btn-pause" class="hud-btn" type="button" title="Pausa" aria-label="Pausar">⏸</button>
+          <div class="hud-chip hud-city" id="hud-city">CCS</div>
+          <div class="hud-chip hud-timer" id="hud-timer-box">
+            <span id="hud-timer-icon">⏱</span>
+            <strong id="hud-timer">01:30</strong>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-score-box">
+            <span class="hud-score-label">Puntos</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="hud-combo" id="hud-combo" hidden>x1</div>
+          <div class="hud-boost" id="hud-boost" hidden>x2 VIRAL</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-chip hud-coins">
+            <span>🪙</span>
+            <strong id="hud-coins">0</strong>
+          </div>
+          <div class="hud-chip hud-lives" id="hud-lives" title="Clientes que puedes perder">❤️❤️❤️</div>
+          <button id="btn-game-recipes" class="hud-btn" type="button" title="Ver recetario">📖</button>
+          <button id="btn-game-mute" class="hud-btn" type="button" title="Sonido">🔊</button>
+        </div>
+      </header>
+
+      <!-- Escenario Principal de la Arepera -->
+      <div class="arepera-stage">
+        <!-- Banner de evento o tutorial guiado -->
+        <div id="event-banner" class="event-banner" hidden></div>
+
+        <div id="tutorial-bar" class="tutorial-bar" hidden>
+          <div class="tutorial-bar-content">
+            <span class="tutorial-step-pill" id="tutorial-step-pill">Paso 1 de 4</span>
+            <p class="tutorial-step-text" id="tutorial-step-text"></p>
+          </div>
+          <button id="btn-skip-tutorial" class="mini-danger-btn" type="button">Saltar</button>
+        </div>
+
+        <!-- MITAD SUPERIOR: VENTANA Y BARRA DE CLIENTES -->
+        <section class="window-stage" aria-label="Ventana y barra de la arepera">
+          <div class="awning" aria-hidden="true"></div>
+          <div class="window-sign" aria-hidden="true">AREPERA EL BUDARE</div>
+          <div class="window-avila" aria-hidden="true"></div>
+          <div class="window-stars" aria-hidden="true"></div>
+
+          <!-- Puestos donde entran caminando los clientes -->
+          <div id="customers-row" class="customers-stage-row"></div>
+
+          <!-- Barra física de madera del mostrador -->
+          <div class="physical-bar-ledge" aria-hidden="true">
+            <div class="bar-napkin-holder"></div>
+            <div class="bar-salsa-bottles">
+              <span class="mini-bottle green"></span>
+              <span class="mini-bottle cream"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- MITAD INFERIOR: MESÓN CONTINUO DE LA COCINA -->
+        <section class="kitchen-countertop" aria-label="Mesón de preparación">
+          <!-- ESTACIÓN IZQUIERDA: MASA + BUDARE REDONDO DE HIERRO -->
+          <div class="counter-station budare-station">
+            <div class="station-ribbon">
+              <span>🔥 Budare Caliente</span>
+              <span class="station-sub-hint">Clic o arrastra masa</span>
+            </div>
+
+            <div class="budare-workspace">
+              <button
+                id="btn-add-masa"
+                class="masa-bowl-btn"
+                type="button"
+                draggable="true"
+                title="Haz clic o arrastra masa al budare (Tecla M)"
+              >
+                <div id="masa-bowl-svg" class="masa-bowl-svg"></div>
+                <span class="masa-bowl-label">+ Masa <kbd>M</kbd></span>
+              </button>
+
+              <div class="budare-disc-wrap">
+                <div class="budare-flame-glow" aria-hidden="true"></div>
+                <div class="budare-handle left" aria-hidden="true"></div>
+                <div class="budare-handle right" aria-hidden="true"></div>
+                <div id="budare-grid" class="budare-disc" data-drop-zone="budare"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ESTACIÓN CENTRAL: TABLA DE ARMADO + BAÑO MARÍA DE RELLENOS -->
+          <div class="counter-station prep-station">
+            <div class="station-ribbon">
+              <span id="board-recipe-name">🪵 Mesón de Armado</span>
+              <span class="station-sub-hint">Arma y sirve al cliente</span>
+            </div>
+
+            <div class="prep-top-row">
+              <!-- Tabla de madera real -->
+              <div id="prep-board-drop" class="wooden-board" data-drop-zone="board">
+                <div class="board-knife" aria-hidden="true"></div>
+                <div id="board-arepa-slot" class="board-arepa-slot" draggable="true">
+                  <span class="slot-placeholder">Saca una arepa dorada del budare</span>
+                </div>
+                <div id="board-ingredients-tags" class="board-tags"></div>
+              </div>
+
+              <!-- Posavasos / bandeja de bebida junto a la tabla -->
+              <div id="board-drink-slot" class="coaster-slot" title="Bebida lista para servir">
+                <span class="slot-placeholder-sm">Bebida</span>
+              </div>
+            </div>
+
+            <!-- Baño María de rellenos -->
+            <div class="bain-marie-rail">
+              <div id="ingredients-grid" class="ingredients-grid"></div>
+            </div>
+          </div>
+
+          <!-- ESTACIÓN DERECHA: NEVERA DE BEBIDAS + BASURERO -->
+          <div class="counter-station fridge-station">
+            <div class="station-ribbon">
+              <span>🧊 Nevera</span>
+            </div>
+
+            <div class="glass-fridge">
+              <div class="fridge-glass-glare" aria-hidden="true"></div>
+              <div id="drinks-grid" class="drinks-grid"></div>
+            </div>
+
+            <button
+              id="btn-trash-board"
+              class="trash-bin-btn"
+              data-drop-zone="trash"
+              type="button"
+              title="Limpiar tabla / botar arepa (Tecla Supr)"
+            >
+              <span class="trash-icon">🗑</span>
+              <span>Basurero</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Capa de Bajón de Luz (linterna dinámica) -->
+      <div id="blackout-overlay" class="blackout-overlay" hidden aria-live="polite">
+        <div class="blackout-pill">⚡ ¡BAJÓN DE LUZ! Mueve el dedo/mouse para alumbrar</div>
+      </div>
+
+      <!-- Capa de efectos (monedas, textos, arepas volando) -->
+      <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+    </section>
+
+    <!-- ==================== MODAL: RECETARIO ==================== -->
+    <div id="modal-recipes" class="modal-backdrop" hidden>
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2>📖 Recetario de la Arepera</h2>
+          <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
+        </div>
+        <div id="recipes-list" class="recipes-list"></div>
+        <div class="modal-footer">
+          <p class="modal-tip">Tip: Además de estas 6 clásicas, los clientes también piden combinaciones criollas (<strong>Solo Pollo, Mixta, Tajada con Queso</strong>), pedidos <strong>Al Gusto</strong>, <strong>Guasacaca</strong> y bebidas que dan propina extra.</p>
+          <button class="btn-primary" data-close-modal type="button">¡Entendido, a cocinar!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: TIENDA ==================== -->
+    <div id="modal-shop" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-wide">
+        <div class="modal-header">
+          <h2>🛒 Tienda de la Arepera</h2>
+          <div class="wallet-pill">
+            <span>🪙</span>
+            <strong id="shop-coins">0</strong>
+          </div>
+          <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
+        </div>
+
+        <div class="shop-tabs">
+          <button class="shop-tab active" data-shop-tab="upgrades" type="button">⚙️ Mejoras de Cocina</button>
+          <button class="shop-tab" data-shop-tab="themes" type="button">🎨 Temas del Local</button>
+        </div>
+
+        <div id="shop-upgrades-list" class="shop-grid"></div>
+        <div id="shop-themes-list" class="shop-grid" hidden></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: PAUSA ==================== -->
+    <div id="modal-pause" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-sm">
+        <div class="modal-header">
+          <h2>⏸ Cocina en Pausa</h2>
+          <button id="btn-resume-x" class="modal-close" type="button" aria-label="Reanudar">✕</button>
+        </div>
+        <div class="pause-actions">
+          <button id="btn-resume" class="btn-primary" type="button">▶ Seguir cocinando</button>
+          <button id="btn-restart" class="btn-secondary" type="button">🔄 Reiniciar turno</button>
+          <button id="btn-pause-recipes" class="btn-tile" type="button">📖 Ver recetario</button>
+          <button id="btn-quit-home" class="btn-ghost" type="button">🏠 Volver al inicio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CIERRE DE CAJA (RESULTADOS) ==================== -->
+    <div id="modal-results" class="modal-backdrop" hidden>
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="results-title">🧾 Cierre de Caja</h2>
+          <span id="results-record-badge" class="record-badge" hidden>¡NUEVO RÉCORD!</span>
+        </div>
+
+        <div class="results-score-hero">
+          <span class="results-city-tag" id="results-city-tag">Representando a Caracas</span>
+          <div class="results-big-score" id="results-score">0</div>
+          <span class="results-sub-label">puntos totales</span>
+        </div>
+
+        <div class="results-stats-grid">
+          <div class="stat-tile">
+            <strong id="stat-arepas">0</strong>
+            <span>Arepas servidas</span>
+          </div>
+          <div class="stat-tile">
+            <strong id="stat-combo">x0</strong>
+            <span>Combo máximo</span>
+          </div>
+          <div class="stat-tile">
+            <strong id="stat-coins">+0</strong>
+            <span>Monedas ganadas</span>
+          </div>
+          <div class="stat-tile">
+            <strong id="stat-blackouts">0</strong>
+            <span>Bajones aguantados</span>
+          </div>
+        </div>
+
+        <div class="share-box">
+          <p class="share-preview" id="share-preview-text"></p>
+          <div class="share-buttons">
+            <a id="btn-share-whatsapp" class="btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer">📲 Retar por WhatsApp</a>
+            <button id="btn-copy-share" class="btn-tile" type="button">📋 Copiar reto</button>
+          </div>
+        </div>
+
+        <div class="results-footer-actions">
+          <button id="btn-play-again" class="btn-primary" type="button">🔥 Jugar otro turno</button>
+          <button id="btn-results-shop" class="btn-secondary" type="button">🛒 Ir a la Tienda</button>
+          <button id="btn-results-home" class="btn-ghost" type="button">🏠 Inicio</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
