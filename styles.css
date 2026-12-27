@@ -636,6 +636,100 @@ body[data-theme='neon'] .window-stage {
   height: 100%;
 }
 
+/* Arepa random/al gusto compuesta en capas 2.5D con textura real + sprites HD */
+.composed-arepa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.34));
+}
+
+.comp-back-shell,
+.comp-front-lip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.comp-back-shell {
+  transform: translateY(-7%) scale(0.96) rotate(-5deg);
+  filter: brightness(0.92);
+  z-index: 1;
+}
+
+.comp-fillings {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.comp-layer {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+}
+
+.comp-layer img,
+.comp-layer svg {
+  display: block;
+}
+
+.layer-caraotas {
+  top: 49%;
+  left: 47%;
+}
+
+.layer-carne {
+  top: 46%;
+  left: 50%;
+}
+
+.layer-pollo {
+  top: 44%;
+  left: 51%;
+}
+
+.layer-tajadas {
+  top: 40%;
+  left: 57%;
+  transform: translate(-50%, -50%) rotate(8deg);
+}
+
+.layer-aguacate {
+  top: 39%;
+  left: 44%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+.layer-qblanco {
+  top: 35%;
+  left: 53%;
+}
+
+.layer-qamarillo {
+  top: 34%;
+  left: 49%;
+}
+
+.layer-guasacaca-drip {
+  width: 78%;
+  height: 44%;
+  top: 42%;
+  left: 50%;
+}
+
+.comp-front-lip {
+  z-index: 3;
+  clip-path: inset(56% 0 0 0);
+  transform: translateY(5%);
+}
+
 .guasacaca-badge {
   position: absolute;
   top: -4px;
@@ -2558,7 +2652,8 @@ body[data-theme='neon'] .window-stage {
   }
 
   .board-arepa-slot svg,
-  .board-arepa-slot .hd-arepa-wrap {
+  .board-arepa-slot .hd-arepa-wrap,
+  .board-arepa-slot .composed-arepa {
     width: 68px !important;
     height: 56px !important;
   }
@@ -2687,6 +2782,445 @@ body[data-theme='neon'] .window-stage {
   .mode-grid,
   .share-buttons {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== MÓVIL HORIZONTAL (LANDSCAPE) ==================== */
+@media (orientation: landscape) and (max-height: 540px) {
+  .screen-home {
+    padding: 8px 14px;
+    justify-content: center;
+  }
+
+  .home-card {
+    max-width: 760px;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: 0.95fr 1.15fr;
+    grid-template-rows: auto auto auto;
+    column-gap: 16px;
+    row-gap: 6px;
+    align-items: center;
+  }
+
+  .neon-sign {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 8px 12px;
+  }
+
+  .brand-title {
+    font-size: 1.7rem;
+  }
+
+  .brand-sub {
+    font-size: 0.76rem;
+    margin-top: 2px;
+  }
+
+  .home-hero-arepa {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    margin: 2px 0;
+  }
+
+  .hero-art-img {
+    width: 185px;
+    margin: 0 auto;
+  }
+
+  .city-picker-block {
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 0;
+  }
+
+  .mode-grid {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 0;
+    gap: 8px;
+  }
+
+  .home-actions {
+    grid-column: 2;
+    grid-row: 3;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 6px;
+  }
+
+  .controls-hint {
+    display: none;
+  }
+
+  /* Cocina en horizontal: 100dvh sin scroll, pensada para 2 pulgares */
+  .screen-game {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .game-hud {
+    padding: 4px 10px;
+    border-bottom-width: 2px;
+  }
+
+  .hud-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 0.82rem;
+  }
+
+  .hud-chip {
+    padding: 3px 7px;
+    font-size: 0.76rem;
+  }
+
+  .hud-score-label,
+  .station-sub-hint,
+  .window-sign,
+  .customer-quote,
+  .ingredient-key,
+  .drink-label span,
+  .bar-napkin-holder,
+  .bar-salsa-bottles,
+  .board-knife {
+    display: none;
+  }
+
+  #hud-score {
+    font-size: 1.15rem;
+  }
+
+  .tutorial-bar {
+    top: 4px;
+    padding: 5px 10px;
+    width: min(92%, 580px);
+    border-width: 2px;
+  }
+
+  .tutorial-step-pill {
+    font-size: 0.68rem;
+  }
+
+  .tutorial-step-text {
+    font-size: 0.74rem;
+  }
+
+  /* Ventana superior en horizontal: personaje al lado del globo de pedido */
+  .window-stage {
+    flex: 0 0 auto;
+    min-height: 0;
+    height: clamp(118px, 38dvh, 166px);
+  }
+
+  .customers-stage-row {
+    padding: 10px 10px 0;
+    gap: 8px;
+  }
+
+  .customer-spot {
+    min-height: 98px;
+  }
+
+  .customer-actor {
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 5px;
+    max-width: none;
+  }
+
+  .customer-body-wrap {
+    margin-bottom: -2px;
+    flex-shrink: 0;
+  }
+
+  .customer-body-wrap .char-sprite-box {
+    width: 58px !important;
+    height: 66px !important;
+  }
+
+  .customer-nameplate {
+    bottom: 1px;
+    font-size: 0.56rem;
+    padding: 1px 5px;
+  }
+
+  .order-bubble {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 6px;
+    margin-bottom: 4px;
+    border-width: 2px;
+    border-radius: 12px;
+  }
+
+  .order-bubble::before,
+  .order-bubble::after {
+    display: none;
+  }
+
+  .order-recipe-name {
+    font-size: 0.78rem;
+  }
+
+  .order-drink-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .order-drink-badge img,
+  .order-drink-badge svg {
+    height: 22px !important;
+    width: auto !important;
+  }
+
+  .order-chips {
+    gap: 3px;
+    margin-bottom: 3px;
+  }
+
+  .order-ing-icon {
+    width: 28px;
+    height: 25px;
+    border-radius: 7px;
+  }
+
+  .order-ing-icon img,
+  .order-ing-icon svg {
+    width: 22px !important;
+    height: 18px !important;
+  }
+
+  .physical-bar-ledge {
+    height: 11px;
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+  }
+
+  /* Mesón inferior en 3 columnas cómodas para landscape */
+  .kitchen-countertop {
+    flex: 1;
+    min-height: 0;
+    padding: 5px 8px 6px;
+    gap: 7px;
+    grid-template-columns: 0.95fr 1.9fr 0.68fr;
+    grid-template-rows: 1fr;
+    grid-template-areas: none;
+    overflow: hidden;
+  }
+
+  .counter-station {
+    padding: 5px 7px;
+    gap: 4px;
+    border-radius: 12px;
+    border-width: 2px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .station-ribbon {
+    font-size: 0.76rem;
+  }
+
+  /* Izquierda: Budare directo sin pote de masa */
+  .budare-station {
+    grid-area: auto;
+  }
+
+  .masa-bowl-btn {
+    display: none;
+  }
+
+  .budare-workspace,
+  .budare-disc-wrap {
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .budare-disc {
+    min-height: 0;
+    height: 100%;
+    padding: 10px 18px 14px;
+    gap: 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .budare-disc.has-many {
+    padding: 8px 16px 10px;
+    gap: 3px;
+  }
+
+  .budare-slot {
+    min-height: 0;
+    height: 100%;
+    padding: 2px;
+  }
+
+  .budare-slot img {
+    width: 34px;
+    max-height: 76%;
+    height: auto;
+  }
+
+  .budare-disc.has-many .budare-slot img {
+    width: 26px;
+  }
+
+  .budare-disc.has-many .budare-slot.empty .budare-status-tag {
+    display: none;
+  }
+
+  .budare-status-tag {
+    font-size: 0.54rem;
+    padding: 1px 4px;
+  }
+
+  /* Centro: Tabla arriba + Baño María 4x2 abajo */
+  .prep-station {
+    display: flex;
+    grid-area: auto;
+  }
+
+  .prep-station > .station-ribbon {
+    display: none;
+  }
+
+  .prep-top-row {
+    grid-area: auto;
+    min-height: 0;
+    flex: 0.74;
+    gap: 5px;
+  }
+
+  .wooden-board {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 3px 8px;
+    border-width: 2px;
+    border-radius: 10px;
+    box-shadow: 0 2px 0 #573112;
+  }
+
+  .board-arepa-slot {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .board-arepa-slot .hd-arepa-wrap,
+  .board-arepa-slot .composed-arepa,
+  .board-arepa-slot svg {
+    width: 64px !important;
+    height: 52px !important;
+  }
+
+  .slot-placeholder {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
+
+  .board-tags {
+    justify-content: flex-end;
+    max-width: 52%;
+    gap: 2px;
+  }
+
+  .board-tag {
+    font-size: 0.56rem;
+    padding: 1px 5px;
+  }
+
+  .coaster-slot {
+    width: 54px;
+    border-width: 2px;
+    border-radius: 10px;
+    padding: 2px;
+  }
+
+  .coaster-slot img {
+    height: 30px !important;
+  }
+
+  .bain-marie-rail {
+    grid-area: auto;
+    flex: 1.26;
+    min-height: 0;
+    padding: 4px;
+    border-width: 2px;
+    border-radius: 10px;
+  }
+
+  .ingredients-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .ingredient-btn {
+    padding: 2px;
+    border-radius: 8px;
+    box-shadow: 0 2px 0 var(--iron-charcoal);
+    gap: 1px;
+  }
+
+  .ingredient-btn img,
+  .ingredient-btn svg {
+    width: 30px !important;
+    height: 24px !important;
+  }
+
+  .ingredient-name {
+    font-size: 0.6rem;
+  }
+
+  /* Derecha: Nevera + Basurero */
+  .fridge-station {
+    grid-area: auto;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fridge-station .station-ribbon {
+    display: none;
+  }
+
+  .glass-fridge {
+    flex: 1;
+    padding: 4px;
+    border-width: 2px;
+    border-radius: 10px;
+  }
+
+  .drinks-grid {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .drink-btn {
+    padding: 4px 6px;
+    border-radius: 8px;
+    box-shadow: 0 2px 0 var(--iron-charcoal);
+  }
+
+  .drink-btn img {
+    height: 24px !important;
+  }
+
+  .drink-label strong {
+    font-size: 0.7rem;
+  }
+
+  .trash-bin-btn {
+    width: 100%;
+    padding: 4px 6px;
+    border-radius: 9px;
+    border-width: 2px;
+    font-size: 0.7rem;
+    box-shadow: 0 2px 0 var(--iron-charcoal);
   }
 }
 

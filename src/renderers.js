@@ -33,111 +33,43 @@ export function renderArepaSVG(ingredients = [], state = 'ready', size = 86) {
       </div>`;
   }
 
-  // Arepa abierta en el mesón con rellenos reales por capas
-  const layers = [];
-
-  layers.push(`
-    <ellipse cx="50" cy="79" rx="36" ry="11" fill="rgba(75,40,12,0.22)"/>
-    <path d="M11 61 C11 84, 89 84, 89 61 C89 44, 70 36, 50 36 C30 36, 11 44, 11 61 Z"
-      fill="#E5A93B" stroke="#9B5B10" stroke-width="3"/>
-    <path d="M17 58 C19 46, 81 46, 83 58 C74 68, 26 68, 17 58 Z" fill="#FBE5AA"/>
-  `);
-
+  // Arepas personalizadas / random: composición 2.5D con textura real de arepa-dorada.webp + sprites de cada relleno
+  const fillingLayers = [];
   if (has('caraotas')) {
-    layers.push(`
-      <g fill="#2A2029" stroke="#161016" stroke-width="1">
-        <ellipse cx="32" cy="54" rx="5.5" ry="3.8" transform="rotate(-15 32 54)"/>
-        <ellipse cx="43" cy="56" rx="5.5" ry="3.8" transform="rotate(10 43 56)"/>
-        <ellipse cx="54" cy="54" rx="5.5" ry="3.8" transform="rotate(-8 54 54)"/>
-        <ellipse cx="65" cy="55" rx="5.5" ry="3.8" transform="rotate(15 65 55)"/>
-        <ellipse cx="39" cy="49" rx="5" ry="3.5"/>
-        <ellipse cx="59" cy="49" rx="5" ry="3.5"/>
-        <ellipse cx="49" cy="50" rx="5.2" ry="3.6"/>
-      </g>
-    `);
+    fillingLayers.push(`<div class="comp-layer layer-caraotas">${renderIngredientIcon('caraotas', Math.round(size * 0.56))}</div>`);
   }
-
   if (has('carne')) {
-    layers.push(`
-      <g stroke-linecap="round" fill="none">
-        <path d="M23 55 Q34 44 45 51 T68 50 T78 55" stroke="#7A2D1E" stroke-width="6.5"/>
-        <path d="M27 50 Q38 41 50 47 T73 49" stroke="#A8422B" stroke-width="4.5"/>
-        <path d="M31 56 Q44 48 58 54 T74 53" stroke="#5E2014" stroke-width="2.5"/>
-      </g>
-    `);
+    fillingLayers.push(`<div class="comp-layer layer-carne">${renderIngredientIcon('carne', Math.round(size * 0.6))}</div>`);
   }
-
   if (has('pollo')) {
-    layers.push(`
-      <g stroke-linecap="round" fill="none">
-        <path d="M24 53 Q37 41 50 48 T76 52" stroke="#D9A05B" stroke-width="7"/>
-        <path d="M28 48 Q42 39 55 45 T72 48" stroke="#F4D399" stroke-width="4.5"/>
-        <path d="M34 55 Q48 47 64 52" stroke="#C2853F" stroke-width="2.2"/>
-      </g>
-    `);
+    fillingLayers.push(`<div class="comp-layer layer-pollo">${renderIngredientIcon('pollo', Math.round(size * 0.58))}</div>`);
   }
-
   if (has('tajadas')) {
-    layers.push(`
-      <g>
-        <path d="M25 52 Q36 36 49 42 Q43 55 29 56 Z" fill="#F29E2E" stroke="#9C4C0E" stroke-width="1.8"/>
-        <path d="M51 43 Q65 36 75 50 Q64 56 50 53 Z" fill="#E6881E" stroke="#8C410A" stroke-width="1.8"/>
-      </g>
-    `);
+    fillingLayers.push(`<div class="comp-layer layer-tajadas">${renderIngredientIcon('tajadas', Math.round(size * 0.52))}</div>`);
   }
-
   if (has('aguacate')) {
-    layers.push(`
-      <g>
-        <path d="M27 48 Q38 33 52 43 Q42 52 27 48 Z" fill="#78C247" stroke="#3D7A22" stroke-width="1.8"/>
-        <path d="M48 43 Q61 32 73 46 Q59 53 48 43 Z" fill="#9BD962" stroke="#3D7A22" stroke-width="1.8"/>
-      </g>
-    `);
+    fillingLayers.push(`<div class="comp-layer layer-aguacate">${renderIngredientIcon('aguacate', Math.round(size * 0.52))}</div>`);
   }
-
   if (has('quesoBlanco')) {
-    layers.push(`
-      <g stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round">
-        <path d="M28 48 L39 41"/>
-        <path d="M36 50 L49 40"/>
-        <path d="M46 49 L59 41"/>
-        <path d="M56 50 L69 43"/>
-        <path d="M33 43 L45 48"/>
-        <path d="M51 43 L64 49"/>
-      </g>
-    `);
+    fillingLayers.push(`<div class="comp-layer layer-qblanco">${renderIngredientIcon('quesoBlanco', Math.round(size * 0.52))}</div>`);
   }
-
   if (has('quesoAmarillo')) {
-    layers.push(`
-      <g stroke="#FFB81C" stroke-width="3.4" stroke-linecap="round">
-        <path d="M24 45 L38 37"/>
-        <path d="M35 46 L49 35"/>
-        <path d="M46 45 L61 36"/>
-        <path d="M57 46 L74 39"/>
-        <path d="M32 40 L46 45"/>
-        <path d="M50 39 L66 45"/>
-      </g>
-    `);
+    fillingLayers.push(`<div class="comp-layer layer-qamarillo">${renderIngredientIcon('quesoAmarillo', Math.round(size * 0.56))}</div>`);
   }
-
   if (has('guasacaca')) {
-    layers.push(`
-      <path d="M28 43 Q38 34 45 41 T61 39 T73 44"
-        fill="none" stroke="#36A64F" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M30 42 Q38 35 45 40 T60 38"
-        fill="none" stroke="#9DF29B" stroke-width="1.8" stroke-linecap="round"/>
-    `);
+    fillingLayers.push(`
+      <svg class="comp-layer layer-guasacaca-drip" viewBox="0 0 100 50" aria-hidden="true">
+        <path d="M18 24 Q30 12 42 22 T68 18 T84 26" fill="none" stroke="#2D9B46" stroke-width="7" stroke-linecap="round"/>
+        <path d="M21 22 Q31 13 42 21 T67 17" fill="none" stroke="#9CF59B" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`);
   }
 
-  layers.push(`
-    <path d="M11 61 C22 76, 78 76, 89 61 C89 80, 11 80, 11 61 Z"
-      fill="#F3C15A" stroke="#9B5B10" stroke-width="2.5"/>
-    <ellipse cx="36" cy="70" rx="5.5" ry="2.4" fill="#B5651D" opacity="0.5"/>
-    <ellipse cx="62" cy="69" rx="6" ry="2.6" fill="#9E5116" opacity="0.48"/>
-  `);
-
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${layers.join('')}</svg>`;
+  return `
+    <div class="composed-arepa" style="width:${size}px;height:${Math.round(size * 0.8)}px;">
+      <img src="./assets/arepa-dorada.webp" class="comp-back-shell" alt="" draggable="false" />
+      <div class="comp-fillings">${fillingLayers.join('')}</div>
+      <img src="./assets/arepa-dorada.webp" class="comp-front-lip" alt="Arepa rellena" draggable="false" />
+    </div>`;
 }
 
 export function renderMasaBowlSVG(size = 64) {
