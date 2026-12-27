@@ -4,7 +4,14 @@
 - [x] 8/8 iconos de ingredientes en 2.5D HD WebP (`carne, pollo, quesoAmarillo, quesoBlanco, aguacate, caraotas, tajadas, guasacaca`).
 - [x] 7/7 personajes venezolanos en 2.5D HD WebP (`pana, oficinista, rumbero, maracucho, influencer, delivery, vivo`).
 - [x] Tequeños, Malta, Papelón, Bowl de Masa, Budare, 3 escenarios y 10 arepas HD (`abierta, carne, pollo, mixta, pelua, reina, domino, catira, sifrina, pabellon`).
-- [ ] Generar las últimas arepas simples/combinadas en WebP HD cuando se reinicie la cuota (`Tajada con Queso`, `Solo Queso Blanco`, `Solo Queso Amarillo`, `Carne con Queso`, `Pollo con Queso`, y una arepa `Al Gusto` variada).
+- [ ] **Arepas "Solo X" en 2.5D HD** (igualar el estilo de `arepa-carne.webp` y `arepa-pollo.webp` cuando vuelva la cuota):
+  - `arepa-queso-amarillo.webp` (Solo Queso Amarillo)
+  - `arepa-queso-blanco.webp` (Solo Queso Blanco)
+  - `arepa-aguacate.webp` (Solo Aguacate)
+  - `arepa-caraotas.webp` (Solo Caraotas)
+  - `arepa-tajadas.webp` (Solo Tajadas)
+- [ ] **Arepas mezcladas en 2.5D HD** (mismo estilo de `arepa-mixta.webp`, ingredientes lado a lado/combinados pintados a mano):
+  - `Tajada con Queso`, `Carne con Queso Blanco`, `Pollo con Queso Blanco`, `Carne con Tajadas`, `Caraotas con Tajadas`, `Mixta con Queso`, `Pollo + Aguacate + Queso Blanco`, `Queso + Aguacate`, y variantes random populares.
 - [ ] Música de fondo opcional (ritmo criollo/cuatro alegre loopeado con control independiente de SFX).
 
 ## Fase 2 — Viralidad & Retención
