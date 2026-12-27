@@ -58,6 +58,7 @@
             <div class="wallet-pill" title="Tus monedas acumuladas">
               <span class="coin-dot">🪙</span>
               <strong id="home-coins">60</strong>
+              <span id="home-vip-pill" class="vip-mini-badge" hidden>👑 VIP</span>
             </div>
           </div>
         </div>
@@ -443,13 +444,15 @@
           <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
         </div>
 
-        <div class="shop-tabs">
-          <button class="shop-tab active" data-shop-tab="upgrades" type="button">⚙️ Mejoras de Cocina</button>
-          <button class="shop-tab" data-shop-tab="themes" type="button">🎨 Temas del Local</button>
+        <div class="shop-tabs shop-tabs-3">
+          <button class="shop-tab active" data-shop-tab="upgrades" type="button">⚙️ Mejoras</button>
+          <button class="shop-tab" data-shop-tab="themes" type="button">🎨 Temas</button>
+          <button class="shop-tab shop-tab-vip" data-shop-tab="vip" type="button">💎 VIP / Packs</button>
         </div>
 
         <div id="shop-upgrades-list" class="shop-grid"></div>
         <div id="shop-themes-list" class="shop-grid" hidden></div>
+        <div id="shop-vip-list" class="shop-grid" hidden></div>
       </div>
     </div>
 
@@ -538,6 +541,10 @@
           </div>
         </div>
 
+        <button id="btn-double-coins" class="btn-reward-ad" type="button" hidden>
+          🎬 Ver anuncio y duplicar monedas (x2)
+        </button>
+
         <div class="share-box">
           <p class="share-preview" id="share-preview-text"></p>
           <div class="share-buttons">
@@ -550,6 +557,58 @@
           <button id="btn-play-again" class="btn-primary" type="button">🔥 Jugar otro turno</button>
           <button id="btn-results-shop" class="btn-secondary" type="button">🛒 Ir a la Tienda</button>
           <button id="btn-results-home" class="btn-ghost" type="button">🏠 Inicio</button>
+        </div>
+      </div>
+    </div>
+    <!-- ==================== MODAL: SEGUNDA OPORTUNIDAD (REVIVIR) ==================== -->
+    <div id="modal-revive" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-sm">
+        <div class="modal-header">
+          <h2>❤️ ¡No cierres la santamaría!</h2>
+        </div>
+        <p class="modal-tip" id="revive-desc" style="margin-bottom:14px;">
+          Perdiste 3 clientes, pero todavía puedes salvar el turno con <strong>+1 vida extra</strong> y mantener tu puntaje.
+        </p>
+        <div class="pause-actions">
+          <button id="btn-revive-ad" class="btn-reward-ad" type="button">🎬 Ver anuncio y Revivir (+1 ❤️)</button>
+          <button id="btn-revive-skip" class="btn-ghost" type="button">No, cerrar caja ahora</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: REPRODUCTOR DE ANUNCIO DEMO ==================== -->
+    <div id="modal-ad" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-sm ad-demo-sheet">
+        <div class="ad-demo-badge">ANUNCIO CON RECOMPENSA (MODO PRUEBA)</div>
+        <div class="ad-demo-visual">
+          <span style="font-size:2.6rem;">🫓✨</span>
+          <strong id="ad-demo-title">Cargando recompensa...</strong>
+          <p>En producción aquí se reproduce el video de Google AdMob / H5 Games Ads.</p>
+        </div>
+        <div class="ad-demo-bar">
+          <div class="ad-demo-fill" id="ad-demo-fill"></div>
+        </div>
+        <div class="ad-demo-footer">
+          <span id="ad-demo-countdown">Recompensa en 4s...</span>
+          <button id="btn-ad-cancel" class="mini-danger-btn" type="button">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: VISTA PREVIA DE COMPRA (MODO PRUEBA) ==================== -->
+    <div id="modal-checkout-preview" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-sm">
+        <div class="modal-header">
+          <h2 id="checkout-preview-title">💎 Confirmar Pack</h2>
+          <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
+        </div>
+        <p class="modal-tip" id="checkout-preview-desc" style="margin-bottom:12px;"></p>
+        <div class="checkout-note-box">
+          <strong>Modo Demo activo:</strong> todavía no has pegado tus links de Stripe / LemonSqueezy en <code>src/monetization.js</code>. Puedes simular la compra gratis para probar el VIP y el Budare de Oro.
+        </div>
+        <div class="pause-actions" style="margin-top:12px;">
+          <button id="btn-checkout-simulate" class="btn-primary" type="button">✓ Simular compra exitosa</button>
+          <button class="btn-ghost" data-close-modal type="button">Cancelar</button>
         </div>
       </div>
     </div>

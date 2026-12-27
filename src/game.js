@@ -19,6 +19,14 @@ import { loadProgress, saveProgress } from './storage.js';
 import { createSeededRng, getTodayDailyChallenge } from './daily.js';
 import { fetchCityStandings, recordCityContribution } from './leaderboard.js';
 import {
+  MONETIZATION_CONFIG,
+  PREMIUM_PRODUCTS,
+  consumePaidQueryParam,
+  grantProductEntitlement,
+  isProductOwned,
+  showRewardedAd,
+} from './monetization.js';
+import {
   renderArepaSVG,
   renderCustomerAvatar,
   renderDrinkSVG,
@@ -46,6 +54,7 @@ const el = {
   nicknameInput: document.getElementById('nickname-input'),
   citySelect: document.getElementById('city-select'),
   homeCoins: document.getElementById('home-coins'),
+  homeVipPill: document.getElementById('home-vip-pill'),
   btnInstallPwa: document.getElementById('btn-install-pwa'),
   campaignProgressLabel: document.getElementById('campaign-progress-label'),
   dailyTitleLabel: document.getElementById('daily-title-label'),
@@ -124,6 +133,7 @@ const el = {
   shopCoins: document.getElementById('shop-coins'),
   shopUpgradesList: document.getElementById('shop-upgrades-list'),
   shopThemesList: document.getElementById('shop-themes-list'),
+  shopVipList: document.getElementById('shop-vip-list'),
   modalPause: document.getElementById('modal-pause'),
   btnResume: document.getElementById('btn-resume'),
   btnResumeX: document.getElementById('btn-resume-x'),
@@ -149,12 +159,29 @@ const el = {
   statCombo: document.getElementById('stat-combo'),
   statCoins: document.getElementById('stat-coins'),
   statBlackouts: document.getElementById('stat-blackouts'),
+  btnDoubleCoins: document.getElementById('btn-double-coins'),
   sharePreviewText: document.getElementById('share-preview-text'),
   btnShareWhatsapp: document.getElementById('btn-share-whatsapp'),
   btnCopyShare: document.getElementById('btn-copy-share'),
   btnPlayAgain: document.getElementById('btn-play-again'),
   btnResultsShop: document.getElementById('btn-results-shop'),
   btnResultsHome: document.getElementById('btn-results-home'),
+
+  modalRevive: document.getElementById('modal-revive'),
+  reviveDesc: document.getElementById('revive-desc'),
+  btnReviveAd: document.getElementById('btn-revive-ad'),
+  btnReviveSkip: document.getElementById('btn-revive-skip'),
+
+  modalAd: document.getElementById('modal-ad'),
+  adDemoTitle: document.getElementById('ad-demo-title'),
+  adDemoFill: document.getElementById('ad-demo-fill'),
+  adDemoCountdown: document.getElementById('ad-demo-countdown'),
+  btnAdCancel: document.getElementById('btn-ad-cancel'),
+
+  modalCheckoutPreview: document.getElementById('modal-checkout-preview'),
+  checkoutPreviewTitle: document.getElementById('checkout-preview-title'),
+  checkoutPreviewDesc: document.getElementById('checkout-preview-desc'),
+  btnCheckoutSimulate: document.getElementById('btn-checkout-simulate'),
 };
 
 // ==================== ESTADO DE PARTIDA ====================
@@ -165,6 +192,11 @@ let activeShopTab = 'upgrades';
 let bannerTimeout = null;
 let dragPayload = null;
 let lastStartOpts = { mode: 'rush', campaignDay: null };
+let pendingCheckoutProductId = null;
+let activeDemoAdTimer = null;
+let activeDemoAdCancel = null;
+let lastRunTotalCoins = 0;
+let doubledCoinsThisRun = false;
 
 function createGameState(mode, { withTutorial = false, campaignDay = null } = {}) {
   const slotCount = 2 + (progress.upgrades.budareSlots || 0);
@@ -206,6 +238,7 @@ function createGameState(mode, { withTutorial = false, campaignDay = null } = {}
     combo: 0,
     maxCombo: 0,
     lives: MAX_LIVES,
+    reviveUsed: false,
     viralBoostLeft: 0,
     rainLeft: daily?.alwaysRain ? 999 : 0,
     baseballLeft: daily?.alwaysBaseball ? 999 : 0,
@@ -253,7 +286,8 @@ function getBurnThresholds() {
 
 function getTipMultiplier() {
   const lvl = progress.upgrades.salsaSecreta || 0;
-  return 1 + lvl * 0.2;
+  const vipMult = progress.isVip ? 1.5 : 1.0;
+  return (1 + lvl * 0.2) * vipMult;
 }
 
 function getSelectedCity() {
@@ -320,6 +354,7 @@ function refreshHomeUI() {
   applyTheme();
   updateMuteButtons();
   el.homeCoins.textContent = String(progress.coins);
+  el.homeVipPill.hidden = !progress.isVip;
   el.bestRushLabel.textContent = `Récord: ${progress.best.rush.score}`;
   el.bestSurvivalLabel.textContent = `Récord: ${progress.best.survival.score}`;
   el.homeAlbumCount.textContent = `${progress.unlockedCards.length}/${ALBUM_CARDS.length}`;
@@ -513,6 +548,48 @@ function renderShopModal() {
         >${label}</button>
       </div>`;
   }).join('');
+
+  // Pestaña 3: VIP, Packs y Cofre Gratis por Anuncio
+  const now = Date.now();
+  const elapsedMs = now - (progress.lastShopAdAt || 0);
+  const cooldownLeftSec = Math.max(
+    0,
+    Math.ceil((MONETIZATION_CONFIG.shopBonusCooldownMs - elapsedMs) / 1000)
+  );
+  const adReady = cooldownLeftSec <= 0;
+
+  const freeBonusCard = `
+    <div class="shop-item vip-featured">
+      <div class="shop-item-main">
+        <div class="shop-item-title">🎁 Cofre Gratis del Budare <span class="vip-tag">GRATIS</span></div>
+        <p class="shop-item-desc">Mira un anuncio corto y llévate <strong>+${MONETIZATION_CONFIG.shopBonusCoins} 🪙</strong> al instante.</p>
+      </div>
+      <button
+        class="${adReady ? 'btn-primary' : 'btn-tile'}"
+        data-shop-free-ad
+        ${adReady ? '' : 'disabled'}
+        type="button"
+      >${adReady ? `🎬 +${MONETIZATION_CONFIG.shopBonusCoins} 🪙` : `⏱ ${cooldownLeftSec}s`}</button>
+    </div>`;
+
+  const premiumCards = PREMIUM_PRODUCTS.map((p) => {
+    const owned = p.oneTime && isProductOwned(progress, p.id);
+    return `
+      <div class="shop-item ${p.badge ? 'vip-featured' : ''}">
+        <div class="shop-item-main">
+          <div class="shop-item-title">${p.icon} ${p.name} ${p.badge ? `<span class="vip-tag">${p.badge}</span>` : ''}</div>
+          <p class="shop-item-desc">${p.desc}</p>
+        </div>
+        <button
+          class="${owned ? 'btn-secondary' : 'btn-primary'}"
+          data-buy-premium="${p.id}"
+          ${owned ? 'disabled' : ''}
+          type="button"
+        >${owned ? '✓ Activo' : p.price}</button>
+      </div>`;
+  }).join('');
+
+  el.shopVipList.innerHTML = freeBonusCard + premiumCards;
 }
 
 function openModal(modalEl) {
@@ -527,7 +604,50 @@ function closeAllModals() {
   el.modalShop.hidden = true;
   el.modalPause.hidden = true;
   el.modalAudio.hidden = true;
+  el.modalRevive.hidden = true;
+  el.modalAd.hidden = true;
+  el.modalCheckoutPreview.hidden = true;
   el.modalResults.hidden = true;
+}
+
+function runRewardedAd(placement, titleText) {
+  return showRewardedAd({
+    placement,
+    onDemoPlayer: (_place, resolve) => {
+      if (activeDemoAdTimer) clearInterval(activeDemoAdTimer);
+      el.adDemoTitle.textContent = titleText;
+      el.adDemoFill.style.width = '0%';
+      el.adDemoCountdown.textContent = 'Recompensa en 4s...';
+      openModal(el.modalAd);
+
+      const totalMs = 3600;
+      const start = performance.now();
+
+      activeDemoAdCancel = () => {
+        clearInterval(activeDemoAdTimer);
+        activeDemoAdTimer = null;
+        activeDemoAdCancel = null;
+        el.modalAd.hidden = true;
+        resolve(false);
+      };
+
+      activeDemoAdTimer = setInterval(() => {
+        const elapsed = performance.now() - start;
+        const pct = Math.min(100, (elapsed / totalMs) * 100);
+        const secsLeft = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
+        el.adDemoFill.style.width = `${pct.toFixed(1)}%`;
+        el.adDemoCountdown.textContent = secsLeft > 0 ? `Recompensa en ${secsLeft}s...` : '✓ ¡Recompensa lista!';
+
+        if (elapsed >= totalMs) {
+          clearInterval(activeDemoAdTimer);
+          activeDemoAdTimer = null;
+          activeDemoAdCancel = null;
+          el.modalAd.hidden = true;
+          resolve(true);
+        }
+      }, 80);
+    },
+  });
 }
 
 // ==================== CONTROLES ESTÁTICOS DE COCINA ====================
@@ -1080,6 +1200,7 @@ function renderBudare() {
   if (!game) return;
   const cookDur = getCookDuration();
   el.budareGrid.classList.toggle('has-many', game.budare.length > 2);
+  el.budareGrid.classList.toggle('gold-skin', Boolean(progress.goldBudare));
   el.budareGrid.innerHTML = game.budare
     .map((slot, idx) => {
       if (slot.state === 'empty') {
@@ -1766,7 +1887,11 @@ function updateSimulation(dt) {
       if (game.lives <= 0) {
         renderCustomers();
         renderHUD();
-        finishGame('😡 ¡Se fueron 3 clientes!');
+        if (!game.reviveUsed) {
+          offerRevive();
+        } else {
+          finishGame('😡 ¡Se fueron 3 clientes!');
+        }
         return;
       }
       continue;
@@ -1830,6 +1955,40 @@ function startGame(mode, { forceTutorial = false, campaignDay = null } = {}) {
   syncMusicMood();
 }
 
+function offerRevive() {
+  if (!game || game.over) return;
+  game.paused = true;
+  if (progress.isVip) {
+    el.reviveDesc.innerHTML =
+      'Como eres <strong>👑 VIP</strong>, tienes <strong>1 revive gratis sin anuncios</strong> por turno para salvar tu racha.';
+    el.btnReviveAd.textContent = '👑 Revivir GRATIS (+1 ❤️)';
+  } else {
+    el.reviveDesc.innerHTML =
+      'Perdiste 3 clientes, pero todavía puedes salvar el turno con <strong>+1 vida extra</strong> y mantener tu puntaje.';
+    el.btnReviveAd.textContent = '🎬 Ver anuncio y Revivir (+1 ❤️)';
+  }
+  openModal(el.modalRevive);
+}
+
+function executeRevive() {
+  if (!game || game.over) return;
+  game.reviveUsed = true;
+  game.lives = 1;
+  // Renovar paciencia de los clientes activos para que el jugador tenga aire al volver
+  game.customers.forEach((c) => {
+    if (c && !c.leaving && !c.isVivo) {
+      c.patience = Math.max(c.patience, c.maxPatience * 0.72);
+    }
+  });
+  el.modalRevive.hidden = true;
+  game.paused = false;
+  lastTs = performance.now();
+  sound.playUnlock();
+  renderCustomers();
+  renderHUD();
+  showEventBanner('❤️ ¡Segunda oportunidad! ¡Dale duro al budare!', 3000);
+}
+
 function finishGame(title) {
   if (!game || game.over) return;
   game.over = true;
@@ -1870,6 +2029,8 @@ function finishGame(title) {
   }
 
   const totalCoins = game.coinsEarned + bonusCoins;
+  lastRunTotalCoins = totalCoins;
+  doubledCoinsThisRun = false;
   progress.coins += totalCoins;
   progress.totals.gamesPlayed += 1;
   progress.totals.arepasServed += game.arepasServed;
@@ -1915,6 +2076,16 @@ function finishGame(title) {
   el.statCombo.textContent = `x${game.maxCombo}`;
   el.statCoins.textContent = bonusCoins > 0 ? `+${totalCoins} (+${bonusCoins} bono)` : `+${totalCoins}`;
   el.statBlackouts.textContent = String(game.blackoutsSurvived);
+
+  if (totalCoins > 0) {
+    el.btnDoubleCoins.hidden = false;
+    el.btnDoubleCoins.disabled = false;
+    el.btnDoubleCoins.textContent = progress.isVip
+      ? `🎬 Ver anuncio para +${totalCoins} 🪙 extra`
+      : `🎬 Ver anuncio y duplicar monedas (+${totalCoins} 🪙)`;
+  } else {
+    el.btnDoubleCoins.hidden = true;
+  }
 
   const modeTag =
     game.mode === 'daily'
@@ -2316,10 +2487,47 @@ function bindEvents() {
       );
       el.shopUpgradesList.hidden = activeShopTab !== 'upgrades';
       el.shopThemesList.hidden = activeShopTab !== 'themes';
+      el.shopVipList.hidden = activeShopTab !== 'vip';
     });
   });
 
-  el.modalShop.addEventListener('click', (ev) => {
+  el.modalShop.addEventListener('click', async (ev) => {
+    const freeAdBtn = ev.target.closest('[data-shop-free-ad]');
+    if (freeAdBtn) {
+      const ok = await runRewardedAd('shop_bonus', `Ganando +${MONETIZATION_CONFIG.shopBonusCoins} monedas gratis...`);
+      if (ok) {
+        progress.coins += MONETIZATION_CONFIG.shopBonusCoins;
+        progress.lastShopAdAt = Date.now();
+        saveProgress(progress);
+        sound.playBuy();
+        renderShopModal();
+        refreshHomeUI();
+        showToastFX(`🪙 +${MONETIZATION_CONFIG.shopBonusCoins} monedas recibidas`, 'good');
+      }
+      return;
+    }
+
+    const premBtn = ev.target.closest('[data-buy-premium]');
+    if (premBtn) {
+      const id = premBtn.dataset.buyPremium;
+      const product = PREMIUM_PRODUCTS.find((p) => p.id === id);
+      if (!product) return;
+      if (product.oneTime && isProductOwned(progress, id)) return;
+
+      const checkoutUrl = MONETIZATION_CONFIG.checkoutLinks[id];
+      if (checkoutUrl) {
+        window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      // Modo Demo: abrir modal de vista previa para probar la activación
+      pendingCheckoutProductId = id;
+      el.checkoutPreviewTitle.textContent = `${product.icon} ${product.name} (${product.price})`;
+      el.checkoutPreviewDesc.textContent = product.desc;
+      openModal(el.modalCheckoutPreview);
+      return;
+    }
+
     const upgBtn = ev.target.closest('[data-buy-upgrade]');
     if (upgBtn) {
       const id = upgBtn.dataset.buyUpgrade;
@@ -2360,6 +2568,56 @@ function bindEvents() {
   el.btnPlayAgain.addEventListener('click', () =>
     startGame(lastStartOpts.mode, { campaignDay: lastStartOpts.campaignDay })
   );
+
+  el.btnDoubleCoins.addEventListener('click', async () => {
+    if (doubledCoinsThisRun || lastRunTotalCoins <= 0) return;
+    const ok = await runRewardedAd('double_coins', `Duplicando tus +${lastRunTotalCoins} monedas...`);
+    if (ok) {
+      doubledCoinsThisRun = true;
+      progress.coins += lastRunTotalCoins;
+      saveProgress(progress);
+      sound.playBuy();
+      el.statCoins.textContent = `+${lastRunTotalCoins * 2} (x2!)`;
+      el.btnDoubleCoins.disabled = true;
+      el.btnDoubleCoins.textContent = '✓ ¡Monedas duplicadas!';
+      showToastFX(`🪙 +${lastRunTotalCoins} monedas extra`, 'good');
+    }
+  });
+
+  el.btnReviveAd.addEventListener('click', async () => {
+    if (progress.isVip) {
+      executeRevive();
+      return;
+    }
+    el.modalRevive.hidden = true;
+    const ok = await runRewardedAd('revive', 'Cargando segunda oportunidad (+1 ❤️)...');
+    if (ok) {
+      executeRevive();
+    } else {
+      finishGame('😡 ¡Se fueron 3 clientes!');
+    }
+  });
+
+  el.btnReviveSkip.addEventListener('click', () => {
+    el.modalRevive.hidden = true;
+    finishGame('😡 ¡Se fueron 3 clientes!');
+  });
+
+  el.btnAdCancel.addEventListener('click', () => {
+    if (typeof activeDemoAdCancel === 'function') activeDemoAdCancel();
+  });
+
+  el.btnCheckoutSimulate.addEventListener('click', () => {
+    if (!pendingCheckoutProductId) return;
+    const msg = grantProductEntitlement(progress, pendingCheckoutProductId);
+    pendingCheckoutProductId = null;
+    saveProgress(progress);
+    sound.playUnlock();
+    el.modalCheckoutPreview.hidden = true;
+    renderShopModal();
+    refreshHomeUI();
+    if (msg) showToastFX(msg, 'good');
+  });
   el.btnResultsShop.addEventListener('click', () => {
     el.modalResults.hidden = true;
     renderShopModal();
@@ -2493,4 +2751,9 @@ function bindEvents() {
 
 // ==================== ARRANQUE ====================
 bindEvents();
+const paidMessage = consumePaidQueryParam(progress);
+if (paidMessage) {
+  saveProgress(progress);
+  setTimeout(() => showToastFX(paidMessage, 'good'), 350);
+}
 refreshHomeUI();

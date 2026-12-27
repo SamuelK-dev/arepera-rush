@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   './src/renderers.js',
   './src/daily.js',
   './src/leaderboard.js',
+  './src/monetization.js',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/hero-arepas.webp',

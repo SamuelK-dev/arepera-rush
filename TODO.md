@@ -25,6 +25,7 @@
 
 ## Monetización & Publicación
 - [x] Páginas legales listas (`privacy.html` y `terms.html`) enlazadas en el menú.
-- [ ] Dominio propio (`areperarush.com` o similar) + analíticas básicas (GA4 / Cloudflare Web Analytics).
-- [ ] Compras in-game en Web con Stripe / LemonSqueezy (y opción local Binance Pay / Zinli).
-- [ ] Empaquetar a Android con **Capacitor** + **Google AdMob** (Videos con Recompensa) + **Google Play Billing**.
+- [x] Flujos completos de monetización integrados (`src/monetization.js`): Anuncios con Recompensa (Revivir +1 ❤️, Duplicar Monedas x2, Cofre Gratis en Tienda) + Pestaña **💎 VIP / Packs** con Pase VIP, Pack Diáspora y **Budare de Oro**.
+- [ ] Pegar Payment Links reales de **Stripe / LemonSqueezy** en `src/monetization.js` (y opcional Binance Pay / Zinli para pagos locales).
+- [ ] Dominio propio (`areperarush.com` o similar) + analíticas básicas (GA4 / Cloudflare Web Analytics) + activar **Google H5 Games Ads**.
+- [ ] Empaquetar a Android con **Capacitor** + **Google AdMob** + **Google Play Billing**.
