@@ -5,6 +5,8 @@ const DEFAULT_STATE = {
   coins: 60,
   muted: false,
   musicMuted: false,
+  musicVolume: 0.85,
+  sfxVolume: 0.85,
   tutorialDone: false,
   theme: 'clasica',
   unlockedThemes: ['clasica'],

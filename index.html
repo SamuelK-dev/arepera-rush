@@ -350,9 +350,45 @@
         </div>
         <div class="pause-actions">
           <button id="btn-resume" class="btn-primary" type="button">▶ Seguir cocinando</button>
+          <button id="btn-pause-audio" class="btn-tile" type="button">🎚️ Volúmenes de audio</button>
           <button id="btn-restart" class="btn-secondary" type="button">🔄 Reiniciar turno</button>
           <button id="btn-pause-recipes" class="btn-tile" type="button">📖 Ver recetario</button>
           <button id="btn-quit-home" class="btn-ghost" type="button">🏠 Volver al inicio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: AUDIO Y VOLÚMENES ==================== -->
+    <div id="modal-audio" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-sm">
+        <div class="modal-header">
+          <h2>🎚️ Sonido y Música</h2>
+          <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
+        </div>
+
+        <div class="audio-controls-stack">
+          <div class="volume-row">
+            <div class="volume-label-line">
+              <label for="slider-music">🎵 Música criolla</label>
+              <strong id="label-music-vol">85%</strong>
+            </div>
+            <input id="slider-music" class="volume-slider" type="range" min="0" max="100" step="5" value="85" />
+          </div>
+
+          <div class="volume-row">
+            <div class="volume-label-line">
+              <label for="slider-sfx">🔔 Efectos (budare, caja, combos)</label>
+              <strong id="label-sfx-vol">85%</strong>
+            </div>
+            <input id="slider-sfx" class="volume-slider" type="range" min="0" max="100" step="5" value="85" />
+          </div>
+
+          <div class="audio-quick-row">
+            <button id="btn-test-sfx" class="btn-tile" type="button">🔔 Probar efecto</button>
+            <button id="btn-mute-all" class="btn-tile" type="button">🔇 Silenciar todo</button>
+          </div>
+
+          <button class="btn-primary" data-close-modal type="button">✓ Listo</button>
         </div>
       </div>
     </div>

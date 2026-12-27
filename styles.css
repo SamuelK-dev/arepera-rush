@@ -2293,6 +2293,41 @@ body[data-theme='neon'] .window-stage {
   gap: 9px;
 }
 
+.audio-controls-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.volume-row {
+  background: #fff;
+  border: 2px solid var(--tile-border);
+  border-radius: 13px;
+  padding: 10px 12px;
+}
+
+.volume-label-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.86rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.volume-slider {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--cobalt-tile);
+  cursor: pointer;
+}
+
+.audio-quick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .record-badge {
   background: var(--salsa-red);
   color: #fff;

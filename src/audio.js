@@ -43,8 +43,12 @@ class SoundEngine {
     this.ctx = null;
     this.muted = false;
     this.musicMuted = false;
+    this.musicVolume = 0.85; // 0..1
+    this.sfxVolume = 0.85;   // 0..1
 
-    // Bus dedicado de música (permite efecto "radio lejano" durante el Bajón de Luz)
+    // Buses dedicados + compresor maestro para sonar duro sin distorsionar
+    this.masterComp = null;
+    this.sfxBus = null;
     this.musicBus = null;
     this.musicFilter = null;
     this.noiseBuffer = null;
@@ -59,6 +63,25 @@ class SoundEngine {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    this.updateSfxBusParams();
+  }
+
+  setSfxVolume(vol) {
+    this.sfxVolume = Math.max(0, Math.min(1, Number(vol)));
+    if (this.sfxVolume > 0 && this.muted) this.muted = false;
+    this.updateSfxBusParams();
+  }
+
+  setMusicVolume(vol) {
+    this.musicVolume = Math.max(0, Math.min(1, Number(vol)));
+    if (this.musicVolume === 0) {
+      this.musicMuted = true;
+      this.stopMusic();
+    } else {
+      this.musicMuted = false;
+      if (this.ctx && !this.musicRunning) this.startMusic();
+    }
+    this.updateMusicBusParams();
   }
 
   setMusicMuted(muted) {
@@ -72,8 +95,8 @@ class SoundEngine {
   }
 
   ensureContext(forMusic = false) {
-    if (!forMusic && this.muted) return null;
-    if (forMusic && this.musicMuted) return null;
+    if (!forMusic && (this.muted || this.sfxVolume <= 0)) return null;
+    if (forMusic && (this.musicMuted || this.musicVolume <= 0)) return null;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
@@ -82,23 +105,36 @@ class SoundEngine {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-    this.ensureMusicBus();
+    this.ensureBuses();
     return this.ctx;
   }
 
-  ensureMusicBus() {
+  ensureBuses() {
     if (!this.ctx || this.musicBus) return;
+
+    // Compresor suave en la salida maestra para volumen potente y limpio en celular
+    this.masterComp = this.ctx.createDynamicsCompressor();
+    this.masterComp.threshold.value = -10;
+    this.masterComp.knee.value = 18;
+    this.masterComp.ratio.value = 4;
+    this.masterComp.attack.value = 0.004;
+    this.masterComp.release.value = 0.14;
+    this.masterComp.connect(this.ctx.destination);
+
+    this.sfxBus = this.ctx.createGain();
+    this.sfxBus.gain.value = 1.0;
+    this.sfxBus.connect(this.masterComp);
+
     this.musicFilter = this.ctx.createBiquadFilter();
     this.musicFilter.type = 'lowpass';
-    this.musicFilter.frequency.value = 4200;
+    this.musicFilter.frequency.value = 5000;
 
     this.musicBus = this.ctx.createGain();
-    this.musicBus.gain.value = 0.24;
+    this.musicBus.gain.value = 0.45;
 
     this.musicFilter.connect(this.musicBus);
-    this.musicBus.connect(this.ctx.destination);
+    this.musicBus.connect(this.masterComp);
 
-    // Buffer de ruido reutilizable para maracas y chasquido del cuatro
     const len = Math.floor(this.ctx.sampleRate * 0.25);
     this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const data = this.noiseBuffer.getChannelData(0);
@@ -106,28 +142,38 @@ class SoundEngine {
       data[i] = Math.random() * 2 - 1;
     }
     this.updateMusicBusParams();
+    this.updateSfxBusParams();
+  }
+
+  updateSfxBusParams() {
+    if (!this.ctx || !this.sfxBus) return;
+    const now = this.ctx.currentTime;
+    const gain = this.muted ? 0.0001 : Math.max(0.0001, this.sfxVolume * 1.25);
+    this.sfxBus.gain.setTargetAtTime(gain, now, 0.04);
   }
 
   updateMusicBusParams() {
     if (!this.ctx || !this.musicBus || !this.musicFilter) return;
     const now = this.ctx.currentTime;
-    if (this.musicMuted) {
+    if (this.musicMuted || this.musicVolume <= 0) {
       this.musicBus.gain.setTargetAtTime(0.0001, now, 0.06);
       return;
     }
-    const targetGain =
+    // Base ~2.3x más presente y cálida que antes
+    const moodBase =
       this.musicMood === 'menu'
-        ? 0.19
+        ? 0.44
         : this.musicMood === 'blackout'
-          ? 0.16
+          ? 0.36
           : this.musicMood === 'urgent'
-            ? 0.25
-            : 0.22;
+            ? 0.62
+            : 0.54;
+    const targetGain = moodBase * this.musicVolume;
     const targetCutoff =
-      this.musicMood === 'blackout' ? 680 : this.musicMood === 'menu' ? 2800 : 4800;
+      this.musicMood === 'blackout' ? 760 : this.musicMood === 'menu' ? 3400 : 5600;
 
-    this.musicBus.gain.setTargetAtTime(targetGain, now, 0.12);
-    this.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.14);
+    this.musicBus.gain.setTargetAtTime(targetGain, now, 0.1);
+    this.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.12);
   }
 
   setMusicMood(mood) {
@@ -349,7 +395,7 @@ class SoundEngine {
     g.gain.linearRampToValueAtTime(gain, now + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(this.sfxBus);
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
@@ -377,7 +423,7 @@ class SoundEngine {
 
     src.connect(filter);
     filter.connect(g);
-    g.connect(ctx.destination);
+    g.connect(this.sfxBus);
     src.start(now);
   }
 

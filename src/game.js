@@ -35,6 +35,8 @@ const CUSTOMER_SLOTS = 3;
 const progress = loadProgress();
 sound.setMuted(progress.muted);
 sound.setMusicMuted(progress.musicMuted);
+sound.setMusicVolume(progress.musicVolume ?? 0.85);
+sound.setSfxVolume(progress.sfxVolume ?? 0.85);
 
 // ==================== REFERENCIAS DOM ====================
 const el = {
@@ -123,9 +125,18 @@ const el = {
   modalPause: document.getElementById('modal-pause'),
   btnResume: document.getElementById('btn-resume'),
   btnResumeX: document.getElementById('btn-resume-x'),
+  btnPauseAudio: document.getElementById('btn-pause-audio'),
   btnRestart: document.getElementById('btn-restart'),
   btnPauseRecipes: document.getElementById('btn-pause-recipes'),
   btnQuitHome: document.getElementById('btn-quit-home'),
+
+  modalAudio: document.getElementById('modal-audio'),
+  sliderMusic: document.getElementById('slider-music'),
+  sliderSfx: document.getElementById('slider-sfx'),
+  labelMusicVol: document.getElementById('label-music-vol'),
+  labelSfxVol: document.getElementById('label-sfx-vol'),
+  btnTestSfx: document.getElementById('btn-test-sfx'),
+  btnMuteAll: document.getElementById('btn-mute-all'),
 
   modalResults: document.getElementById('modal-results'),
   resultsTitle: document.getElementById('results-title'),
@@ -264,15 +275,25 @@ function applyTheme() {
 }
 
 function updateMuteButtons() {
-  const icon = progress.muted ? '🔇' : '🔊';
+  const sfxOff = Boolean(progress.muted) || (progress.sfxVolume ?? 0.85) <= 0;
+  const musicOff = Boolean(progress.musicMuted) || (progress.musicVolume ?? 0.85) <= 0;
+
+  const icon = sfxOff && musicOff ? '🔇' : '🔊';
   el.btnHomeMute.textContent = icon;
   el.btnGameMute.textContent = icon;
 
-  const musicOff = Boolean(progress.musicMuted);
-  el.btnHomeMusic.textContent = musicOff ? '🎵' : '🎵';
-  el.btnGameMusic.textContent = musicOff ? '🎵' : '🎵';
+  el.btnHomeMusic.textContent = '🎵';
+  el.btnGameMusic.textContent = '🎵';
   el.btnHomeMusic.classList.toggle('btn-music-off', musicOff);
   el.btnGameMusic.classList.toggle('btn-music-off', musicOff);
+
+  const mPct = musicOff ? 0 : Math.round((progress.musicVolume ?? 0.85) * 100);
+  const sPct = sfxOff ? 0 : Math.round((progress.sfxVolume ?? 0.85) * 100);
+  el.sliderMusic.value = String(mPct);
+  el.sliderSfx.value = String(sPct);
+  el.labelMusicVol.textContent = `${mPct}%`;
+  el.labelSfxVol.textContent = `${sPct}%`;
+  el.btnMuteAll.textContent = sfxOff && musicOff ? '🔊 Activar todo' : '🔇 Silenciar todo';
 }
 
 function syncMusicMood() {
@@ -502,6 +523,7 @@ function closeAllModals() {
   el.modalRecipes.hidden = true;
   el.modalShop.hidden = true;
   el.modalPause.hidden = true;
+  el.modalAudio.hidden = true;
   el.modalResults.hidden = true;
 }
 
@@ -2098,17 +2120,86 @@ function bindEvents() {
     renderCitiesModal();
   });
 
-  const toggleMute = () => {
-    progress.muted = !progress.muted;
-    sound.setMuted(progress.muted);
+  const openAudioModal = () => {
+    if (game && !game.over && el.screenGame.classList.contains('active')) {
+      game.paused = true;
+    }
+    el.modalPause.hidden = true;
+    updateMuteButtons();
+    openModal(el.modalAudio);
+  };
+  el.btnHomeMute.addEventListener('click', openAudioModal);
+  el.btnGameMute.addEventListener('click', openAudioModal);
+  el.btnPauseAudio.addEventListener('click', openAudioModal);
+
+  el.sliderMusic.addEventListener('input', () => {
+    const val = Number(el.sliderMusic.value) / 100;
+    progress.musicVolume = val;
+    progress.musicMuted = val <= 0;
+    sound.setMusicVolume(val);
+    if (val > 0) {
+      sound.startMusic();
+      syncMusicMood();
+    }
     saveProgress(progress);
     updateMuteButtons();
-  };
-  el.btnHomeMute.addEventListener('click', toggleMute);
-  el.btnGameMute.addEventListener('click', toggleMute);
+  });
+
+  el.sliderSfx.addEventListener('input', () => {
+    const val = Number(el.sliderSfx.value) / 100;
+    progress.sfxVolume = val;
+    progress.muted = val <= 0;
+    sound.setSfxVolume(val);
+    saveProgress(progress);
+    updateMuteButtons();
+  });
+
+  el.sliderSfx.addEventListener('change', () => {
+    if (!progress.muted && progress.sfxVolume > 0) {
+      sound.playServe(2);
+    }
+  });
+
+  el.btnTestSfx.addEventListener('click', () => {
+    if (progress.muted || progress.sfxVolume <= 0) {
+      progress.muted = false;
+      progress.sfxVolume = 0.85;
+      sound.setSfxVolume(0.85);
+      saveProgress(progress);
+      updateMuteButtons();
+    }
+    sound.playServe(3);
+  });
+
+  el.btnMuteAll.addEventListener('click', () => {
+    const allOff =
+      (progress.muted || (progress.sfxVolume ?? 0.85) <= 0) &&
+      (progress.musicMuted || (progress.musicVolume ?? 0.85) <= 0);
+    if (allOff) {
+      progress.muted = false;
+      progress.musicMuted = false;
+      if ((progress.sfxVolume ?? 0) <= 0) progress.sfxVolume = 0.85;
+      if ((progress.musicVolume ?? 0) <= 0) progress.musicVolume = 0.85;
+      sound.setSfxVolume(progress.sfxVolume);
+      sound.setMusicVolume(progress.musicVolume);
+      sound.startMusic();
+      syncMusicMood();
+    } else {
+      progress.muted = true;
+      progress.musicMuted = true;
+      sound.setMuted(true);
+      sound.setMusicMuted(true);
+    }
+    saveProgress(progress);
+    updateMuteButtons();
+  });
 
   const toggleMusic = () => {
     progress.musicMuted = !progress.musicMuted;
+    if (!progress.musicMuted && (progress.musicVolume ?? 0) <= 0) {
+      progress.musicVolume = 0.85;
+      sound.setMusicVolume(0.85);
+    }
     sound.setMusicMuted(progress.musicMuted);
     if (!progress.musicMuted) {
       sound.startMusic();
