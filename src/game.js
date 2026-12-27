@@ -883,6 +883,8 @@ function applyEnvironmentalOverlays() {
   el.rainOverlay.hidden = !(game.rainLeft > 0);
   const hasTv = (progress.upgrades.tvBeisbol || 0) >= 1 || game.baseballLeft > 0;
   el.windowTv.hidden = !hasTv;
+  el.windowTv.classList.toggle('event-live', game.baseballLeft > 0);
+  el.windowTv.classList.toggle('tv-off', game.blackoutLeft > 0 && (progress.upgrades.plantaElectrica || 0) < 2);
 }
 
 function renderHUD() {
@@ -1533,6 +1535,7 @@ function triggerBlackout() {
   game.blackoutLeft = game.daily?.alwaysBlackout ? 999 : plantaLvl === 1 ? 4.5 : 6.2;
   el.blackoutOverlay.classList.toggle('partial', plantaLvl >= 1);
   el.blackoutOverlay.hidden = false;
+  applyEnvironmentalOverlays();
   sound.playBlackout();
 }
 
@@ -1543,6 +1546,7 @@ function endBlackout() {
   game.score += 20;
   unlockCard('event_blackout');
   el.blackoutOverlay.hidden = true;
+  applyEnvironmentalOverlays();
   sound.playPowerBack();
   showEventBanner('💡 ¡Volvió la luz! +20 pts de aguante', 2600);
   renderHUD();

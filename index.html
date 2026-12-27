@@ -143,7 +143,98 @@
           <div class="window-stars" aria-hidden="true"></div>
           <div id="rain-overlay" class="rain-overlay" hidden aria-hidden="true"></div>
           <div id="window-tv" class="window-tv" hidden aria-hidden="true">
-            <span class="tv-screen">⚾ LVBP</span>
+            <div class="tv-mount"></div>
+            <div class="tv-chassis">
+              <div class="tv-bezel">
+                <div class="tv-viewport">
+                  <svg class="tv-baseball-svg" viewBox="0 0 160 96" preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                      <linearGradient id="tvSky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#0B1B3B"/>
+                        <stop offset="100%" stop-color="#1E3A6E"/>
+                      </linearGradient>
+                      <linearGradient id="tvGrass" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#15803D"/>
+                        <stop offset="100%" stop-color="#22C55E"/>
+                      </linearGradient>
+                    </defs>
+                    <!-- Cielo nocturno del estadio + reflectores -->
+                    <rect width="160" height="54" fill="url(#tvSky)"/>
+                    <g fill="#FEF08A" opacity="0.9">
+                      <rect x="16" y="14" width="14" height="5" rx="1"/>
+                      <rect x="130" y="14" width="14" height="5" rx="1"/>
+                    </g>
+                    <g stroke="#94A3B8" stroke-width="2">
+                      <line x1="23" y1="19" x2="23" y2="38"/>
+                      <line x1="137" y1="19" x2="137" y2="38"/>
+                    </g>
+                    <!-- Gradas con público colorido -->
+                    <rect x="0" y="34" width="160" height="16" fill="#1E293B"/>
+                    <g opacity="0.85">
+                      <circle cx="14" cy="40" r="2.2" fill="#FACC15"/><circle cx="24" cy="42" r="2.2" fill="#EF4444"/>
+                      <circle cx="36" cy="39" r="2.2" fill="#3B82F6"/><circle cx="48" cy="43" r="2.2" fill="#F8FAFC"/>
+                      <circle cx="62" cy="40" r="2.2" fill="#FACC15"/><circle cx="76" cy="42" r="2.2" fill="#3B82F6"/>
+                      <circle cx="92" cy="39" r="2.2" fill="#EF4444"/><circle cx="106" cy="43" r="2.2" fill="#FACC15"/>
+                      <circle cx="120" cy="40" r="2.2" fill="#3B82F6"/><circle cx="134" cy="42" r="2.2" fill="#F8FAFC"/>
+                      <circle cx="148" cy="39" r="2.2" fill="#EF4444"/>
+                    </g>
+                    <!-- Barda de jardín -->
+                    <rect x="0" y="47" width="160" height="5" fill="#0F4C81"/>
+                    <!-- Campo verde con franjas de césped -->
+                    <rect x="0" y="52" width="160" height="44" fill="url(#tvGrass)"/>
+                    <polygon points="80,52 132,96 28,96" fill="#16A34A" opacity="0.55"/>
+                    <!-- Diamante de tierra y montículo -->
+                    <polygon points="80,58 108,74 80,92 52,74" fill="#C2884E" stroke="#F8FAFC" stroke-width="1.2"/>
+                    <ellipse cx="80" cy="72" rx="7" ry="3.5" fill="#A66D38"/>
+                    <!-- Home plate -->
+                    <polygon points="76,88 84,88 84,91 80,94 76,91" fill="#FFFFFF"/>
+
+                    <!-- Pitcher lanzando -->
+                    <g class="tv-pitcher">
+                      <circle cx="80" cy="62" r="3.4" fill="#FDE68A"/>
+                      <rect x="77" y="65" width="6" height="7" rx="1.5" fill="#1D4ED8"/>
+                      <line x1="83" y1="67" x2="88" y2="64" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Bateador haciendo swing -->
+                    <g class="tv-batter">
+                      <circle cx="67" cy="76" r="4" fill="#FDE68A"/>
+                      <path d="M63 75 Q67 70 71 75 Z" fill="#111827"/>
+                      <rect x="63" y="80" width="8" height="10" rx="2" fill="#FACC15"/>
+                      <line class="tv-bat" x1="70" y1="82" x2="86" y2="73" stroke="#92400E" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Pelota animada: lanzamiento -> batazo -> jonrón a las gradas -->
+                    <circle class="tv-ball" cx="80" cy="66" r="2.8" fill="#FFFFFF" stroke="#DC2626" stroke-width="0.9"/>
+
+                    <!-- Destello de impacto del bate -->
+                    <g class="tv-crack" transform="translate(80 83)">
+                      <circle r="7" fill="#FEF08A" opacity="0.9"/>
+                      <path d="M-10 0 L10 0 M0 -10 L0 10 M-7 -7 L7 7 M-7 7 L7 -7" stroke="#F97316" stroke-width="1.8" stroke-linecap="round"/>
+                    </g>
+                  </svg>
+
+                  <!-- Scorebug realista de transmisión LVBP -->
+                  <div class="tv-scorebug">
+                    <span class="tv-live-dot"></span>
+                    <span class="tv-team leo">LEO <strong>3</strong></span>
+                    <span class="tv-team mag">MAG <strong>2</strong></span>
+                    <span class="tv-inning">9°</span>
+                  </div>
+
+                  <!-- Banner animado de Jonrón -->
+                  <div class="tv-homerun-banner" id="tv-homerun-banner">¡JONRÓN! ⚾</div>
+
+                  <!-- Reflejo de pantalla + scanlines -->
+                  <div class="tv-glare"></div>
+                </div>
+              </div>
+              <div class="tv-chin">
+                <span class="tv-brand-dot"></span>
+                <span class="tv-speaker-grille"></span>
+                <span class="tv-power-led"></span>
+              </div>
+            </div>
           </div>
 
           <!-- Puestos donde entran caminando los clientes -->
