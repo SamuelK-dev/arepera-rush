@@ -212,12 +212,12 @@ function renderRecipesModal() {
     const chips = r.ingredients
       .map((id) => {
         const ing = INGREDIENTS[id];
-        return `<span class="req-chip"><span class="req-dot" style="background:${ing.color}"></span>${ing.short}</span>`;
+        return `<span class="req-chip">${renderIngredientIcon(id, 20)}<span>${ing.short}</span></span>`;
       })
       .join('');
     return `
       <div class="recipe-row">
-        ${renderArepaSVG(r.ingredients, 'ready', 62)}
+        ${renderArepaSVG(r.ingredients, 'ready', 66)}
         <div class="recipe-info">
           <strong>${r.name}</strong>
           <p>${r.tagline}</p>
@@ -319,7 +319,7 @@ function renderStaticKitchenControls() {
       type="button"
       title="Clic o arrastra ${ing.name} a la arepa (Tecla ${ing.key})"
     >
-      ${renderIngredientIcon(ing.id, 38)}
+      ${renderIngredientIcon(ing.id, 42)}
       <span class="ingredient-name">${ing.short}</span>
       <span class="ingredient-key">${ing.key}</span>
     </button>
@@ -624,8 +624,9 @@ function renderCustomers() {
         .map((id) => {
           const ing = INGREDIENTS[id];
           const hasIt = game.board.hasArepa && game.board.ingredients.has(id);
-          return `<span class="req-chip ${hasIt ? 'has' : ''}">
-            <span class="req-dot" style="background:${ing.color}"></span>${ing.short}${hasIt ? ' ✓' : ''}
+          return `<span class="order-ing-icon ${hasIt ? 'has' : ''}" title="${ing.name}" aria-label="${ing.name}">
+            ${renderIngredientIcon(id, 30)}
+            ${hasIt ? '<span class="ing-check">✓</span>' : ''}
           </span>`;
         })
         .join('');
