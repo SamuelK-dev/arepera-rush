@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'arepera_rush_v1';
 
 const DEFAULT_STATE = {
+  nickname: '',
   city: 'caracas',
   coins: 60,
   muted: false,

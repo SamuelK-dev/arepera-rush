@@ -6,6 +6,11 @@
   <title>Arepera Rush — ¡A darle al budare!</title>
   <meta name="description" content="Prepara Pelúas, Reinas Pepiadas, Pabellones y arepas al gusto a toda velocidad, sobrevive a los bajones de luz y reta a tus panas por WhatsApp." />
   <meta name="theme-color" content="#1A4D8F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Arepera Rush" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Arepera Rush — ¡A darle al budare!" />
   <meta property="og:description" content="Juego web venezolano de arepera: asa en el budare, arma rellenos a toda velocidad, aguanta los bajones de luz y representa a tu ciudad." />
@@ -39,9 +44,17 @@
         <div class="home-hero-arepa" id="home-hero-arepa"></div>
 
         <div class="city-picker-block">
-          <label for="city-select" class="field-label">Representas a:</label>
+          <label for="nickname-input" class="field-label">Tu apodo y ciudad:</label>
           <div class="city-row">
-            <select id="city-select" class="city-select"></select>
+            <input
+              id="nickname-input"
+              class="nickname-input"
+              type="text"
+              maxlength="16"
+              autocomplete="nickname"
+              placeholder="Tu apodo"
+            />
+            <select id="city-select" class="city-select" aria-label="Ciudad que representas"></select>
             <div class="wallet-pill" title="Tus monedas acumuladas">
               <span class="coin-dot">🪙</span>
               <strong id="home-coins">60</strong>
@@ -81,9 +94,17 @@
           <button id="btn-home-mute" class="btn-tile btn-icon-only" type="button" title="Efectos de sonido" aria-label="Silenciar efectos">🔊</button>
         </div>
 
+        <button id="btn-install-pwa" class="btn-install-pwa" type="button" hidden>📲 Instalar Arepera Rush en tu teléfono</button>
+
         <p class="controls-hint">
           Haz clic o arrastra la masa al budare, pasa la arepa dorada al mesón, rellénala y entrégala en la barra.
         </p>
+
+        <footer class="legal-footer">
+          <a href="./privacy.html">Privacidad</a>
+          <span aria-hidden="true">·</span>
+          <a href="./terms.html">Términos</a>
+        </footer>
       </main>
     </section>
 

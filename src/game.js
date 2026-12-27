@@ -43,8 +43,10 @@ const el = {
   screenHome: document.getElementById('screen-home'),
   screenGame: document.getElementById('screen-game'),
   homeHeroArepa: document.getElementById('home-hero-arepa'),
+  nicknameInput: document.getElementById('nickname-input'),
   citySelect: document.getElementById('city-select'),
   homeCoins: document.getElementById('home-coins'),
+  btnInstallPwa: document.getElementById('btn-install-pwa'),
   campaignProgressLabel: document.getElementById('campaign-progress-label'),
   dailyTitleLabel: document.getElementById('daily-title-label'),
   dailySubLabel: document.getElementById('daily-sub-label'),
@@ -342,6 +344,7 @@ function refreshHomeUI() {
     });
   }
   el.citySelect.value = progress.city;
+  el.nicknameInput.value = progress.nickname || '';
 
   el.homeHeroArepa.innerHTML = `
     <img src="./assets/hero-arepas.webp" class="hero-art-img" alt="Arepas Reina Pepiada y Pabellón con Malta" draggable="false" />
@@ -1901,9 +1904,12 @@ function finishGame(title) {
   recordCityContribution(progress.city, game.arepasServed, game.score);
 
   const city = getSelectedCity();
+  const nick = (progress.nickname || '').trim();
   el.resultsTitle.textContent = title + campaignInfo;
   el.resultsRecordBadge.hidden = !isNewRecord;
-  el.resultsCityTag.textContent = `Representando a ${city.name} (+${game.arepasServed} a tu ciudad)`;
+  el.resultsCityTag.textContent = nick
+    ? `${nick} · ${city.name} (+${game.arepasServed} a tu ciudad)`
+    : `Representando a ${city.name} (+${game.arepasServed} a tu ciudad)`;
   el.resultsScore.textContent = String(game.score);
   el.statArepas.textContent = String(game.arepasServed);
   el.statCombo.textContent = `x${game.maxCombo}`;
@@ -1927,7 +1933,8 @@ function finishGame(title) {
     window.location.hostname === '127.0.0.1' ||
     window.location.protocol === 'file:';
   const playUrlBit = isLocal ? '' : ` 👉 ${window.location.origin}${window.location.pathname}`;
-  const shareText = `🫓 ¡Serví ${game.arepasServed} arepas (${game.score} pts, combo x${game.maxCombo})${blackoutBit} en Arepera Rush — ${modeTag}! Sumando para ${city.name} 🇻🇪 ¿Quién me supera?${playUrlBit}`;
+  const whoBit = nick ? `¡${nick} sirvió` : '¡Serví';
+  const shareText = `🫓 ${whoBit} ${game.arepasServed} arepas (${game.score} pts, combo x${game.maxCombo})${blackoutBit} en Arepera Rush — ${modeTag}! Sumando para ${city.name} 🇻🇪 ¿Quién me supera?${playUrlBit}`;
 
   el.sharePreviewText.textContent = shareText;
   el.btnShareWhatsapp.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
@@ -2092,10 +2099,43 @@ function bindDragAndDrop() {
 
 // ==================== EVENTOS DOM ====================
 function bindEvents() {
+  el.nicknameInput.addEventListener('input', () => {
+    progress.nickname = el.nicknameInput.value.replace(/\s+/g, ' ').trimStart().slice(0, 16);
+    saveProgress(progress);
+  });
+
   el.citySelect.addEventListener('change', () => {
     progress.city = el.citySelect.value;
     saveProgress(progress);
   });
+
+  // Registro PWA (Service Worker + botón Instalar App en Android/Chrome)
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (ev) => {
+    ev.preventDefault();
+    deferredInstallPrompt = ev;
+    el.btnInstallPwa.hidden = false;
+  });
+
+  el.btnInstallPwa.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } catch {
+      // ignorar
+    }
+    deferredInstallPrompt = null;
+    el.btnInstallPwa.hidden = true;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    el.btnInstallPwa.hidden = true;
+  });
+
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 
   el.btnOpenCampaign.addEventListener('click', () => {
     renderCampaignModal();

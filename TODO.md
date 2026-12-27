@@ -20,10 +20,11 @@
 - [x] Estación #2: Freidora de Tequeños + mejora Freidora Turbo + TV con Béisbol visible en ventana.
 - [x] Nuevos clientes y eventos: El Delivery, El Vivo del Fiado, Palo de Agua y Caracas vs. Magallanes.
 - [x] Álbum Coleccionable "Sabores de Venezuela" (14 cartas) y Guerra de Ciudades (lista para Supabase).
+- [x] Agregar PWA (`manifest.webmanifest`, `sw.js` offline, iconos 192/512 y botón Instalar) + Apodo del jugador.
 - [ ] Conectar proyecto real de **Supabase** en `src/leaderboard.js` para ranking global en tiempo real entre todos los jugadores.
-- [ ] Agregar PWA (`manifest.json` + service worker) para instalación en 1 toque en Android/iOS.
 
 ## Monetización & Publicación
-- [ ] Dominio propio (`areperarush.com` o similar) + páginas legales (Privacidad / Términos).
+- [x] Páginas legales listas (`privacy.html` y `terms.html`) enlazadas en el menú.
+- [ ] Dominio propio (`areperarush.com` o similar) + analíticas básicas (GA4 / Cloudflare Web Analytics).
 - [ ] Compras in-game en Web con Stripe / LemonSqueezy (y opción local Binance Pay / Zinli).
 - [ ] Empaquetar a Android con **Capacitor** + **Google AdMob** (Videos con Recompensa) + **Google Play Billing**.
