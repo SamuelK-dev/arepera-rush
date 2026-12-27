@@ -1,41 +1,69 @@
-// Motor de audio 100% Web Audio API: SFX + Música criolla venezolana dinámica (cero MP3 pesados)
+// Motor de audio 100% Web Audio API: SFX + Joropo Llanero dinámico (Arpa, Cuatro 3/4, Maracas y Bajo)
 
 const NOTE_FREQ = {
-  G2: 98.0, A2: 110.0, B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, Fs3: 185.0, G3: 196.0,
-  A3: 220.0, B3: 246.94, C4: 261.63, D4: 293.66, Ds4: 311.13, E4: 329.63, Fs4: 369.99, G4: 392.0,
-  A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, G5: 783.99,
+  G2: 98.0, A2: 110.0, B2: 123.47, C3: 130.81, D3: 146.83, Ds3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.0, G3: 196.0,
+  A3: 220.0, B3: 246.94, C4: 261.63, D4: 293.66, Ds4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.0,
+  A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, Ds5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.0,
 };
 
-// Progresión alegre de 8 compases (Sección A + Sección B) en Sol Mayor (vibra de parranda/cuatro)
+// Progresión clásica de Joropo Llanero en 3/4 (16 compases: Sección A festiva + Sección B tipo coro "Alma Llanera")
 const CHORD_PROGRESSION = [
-  { bass: 'G2', bass5: 'D3', notes: ['G3', 'B3', 'D4', 'G4'] },      // G
-  { bass: 'E3', bass5: 'B2', notes: ['G3', 'B3', 'E4', 'G4'] },      // Em
-  { bass: 'C3', bass5: 'G2', notes: ['G3', 'C4', 'E4', 'G4'] },      // C
-  { bass: 'D3', bass5: 'A2', notes: ['Fs3', 'A3', 'D4', 'Fs4'] },    // D
-  { bass: 'G2', bass5: 'D3', notes: ['G3', 'B3', 'D4', 'G4'] },      // G
-  { bass: 'C3', bass5: 'G2', notes: ['G3', 'C4', 'E4', 'G4'] },      // C
-  { bass: 'D3', bass5: 'A2', notes: ['Fs3', 'C4', 'D4', 'Fs4'] },    // D7
-  { bass: 'G2', bass5: 'D3', notes: ['G3', 'B3', 'D4', 'G4'] },      // G
+  // Sección A (compases 1–8): I - I - V7 - V7 - V7 - V7 - I - I
+  { bass: 'G2', bass5: 'D3', notes: ['G3', 'B3', 'D4', 'G4'], arp: ['G4', 'B4', 'D5', 'G5', 'D5', 'B4'] },
+  { bass: 'G2', bass5: 'B2', notes: ['G3', 'B3', 'D4', 'G4'], arp: ['B4', 'D5', 'G5', 'D5', 'B4', 'G4'] },
+  { bass: 'D3', bass5: 'A2', notes: ['Fs3', 'A3', 'C4', 'D4'], arp: ['Fs4', 'A4', 'D5', 'Fs5', 'D5', 'A4'] },
+  { bass: 'D3', bass5: 'Fs3', notes: ['Fs3', 'A3', 'C4', 'D4'], arp: ['A4', 'C5', 'D5', 'Fs5', 'C5', 'A4'] },
+  { bass: 'D3', bass5: 'A2', notes: ['Fs3', 'A3', 'C4', 'D4'], arp: ['D4', 'Fs4', 'A4', 'C5', 'D5', 'C5'] },
+  { bass: 'D3', bass5: 'A2', notes: ['Fs3', 'A3', 'C4', 'D4'], arp: ['A4', 'D5', 'Fs5', 'D5', 'C5', 'A4'] },
+  { bass: 'G2', bass5: 'D3', notes: ['G3', 'B3', 'D4', 'G4'], arp: ['G4', 'B4', 'D5', 'G5', 'D5', 'B4'] },
+  { bass: 'G2', bass5: 'B2', notes: ['G3', 'B3', 'D4', 'F4'], arp: ['G4', 'B4', 'D5', 'F5', 'D5', 'B4'] }, // G7 prepara coro
+
+  // Sección B (compases 9–16, coro luminoso): IV - IV - I - VI - II/V7 - V7 - I - I
+  { bass: 'C3', bass5: 'G2', notes: ['G3', 'C4', 'E4', 'G4'], arp: ['C5', 'E5', 'G5', 'E5', 'C5', 'G4'] },
+  { bass: 'C3', bass5: 'E3', notes: ['G3', 'C4', 'E4', 'G4'], arp: ['E5', 'G5', 'E5', 'C5', 'G4', 'E4'] },
+  { bass: 'G2', bass5: 'D3', notes: ['G3', 'B3', 'D4', 'G4'], arp: ['B4', 'D5', 'G5', 'D5', 'B4', 'G4'] },
+  { bass: 'E3', bass5: 'B2', notes: ['G3', 'B3', 'E4', 'G4'], arp: ['G4', 'B4', 'E5', 'G5', 'E5', 'B4'] },
+  { bass: 'A2', bass5: 'E3', notes: ['A3', 'C4', 'E4', 'G4'], arp: ['A4', 'C5', 'E5', 'G5', 'E5', 'C5'] },
+  { bass: 'D3', bass5: 'A2', notes: ['Fs3', 'A3', 'C4', 'D4'], arp: ['Fs4', 'A4', 'C5', 'D5', 'Fs5', 'D5'] },
+  { bass: 'G2', bass5: 'D3', notes: ['G3', 'B3', 'D4', 'G4'], arp: ['G4', 'B4', 'D5', 'G5', 'D5', 'B4'] },
+  { bass: 'G2', bass5: 'D3', notes: ['G3', 'B3', 'D4', 'G4'], arp: ['G5', 'D5', 'B4', 'G4', 'B4', 'D5'] },
 ];
 
-// Melodía pegajosa de 64 pasos (8 pasos por compás = corcheas, 8 compases completos)
+// Melodía principal de Arpa Llanera en 3/4 (6 corcheas por compás × 16 compases = 96 pasos)
 const MELODY_STEPS = [
-  // Compás 1 (G)
-  'B4', null, 'D5', 'B4', 'G4', null, 'A4', 'B4',
-  // Compás 2 (Em)
-  'E5', null, 'D5', 'B4', 'G4', null, null, 'B4',
-  // Compás 3 (C)
-  'C5', null, 'E5', 'D5', 'C5', 'B4', 'A4', 'G4',
-  // Compás 4 (D)
-  'A4', null, 'D5', null, 'Fs4', null, 'A4', null,
-  // Compás 5 (G)
-  'B4', 'D5', 'G5', null, 'E5', 'D5', 'B4', null,
-  // Compás 6 (C)
-  'C5', 'E5', 'G5', 'E5', 'C5', null, 'A4', 'C5',
-  // Compás 7 (D7)
-  'D5', null, 'C5', 'A4', 'Fs4', 'A4', 'C5', 'D5',
-  // Compás 8 (G)
-  'B4', null, 'G4', null, 'D5', 'B4', 'G4', null,
+  // Compás 1 (G): arranque alegre saltarino
+  'D5', 'B4', 'G4', 'B4', 'D5', 'G5',
+  // Compás 2 (G): eco arriba
+  'G5', null, 'E5', 'D5', 'B4', 'G4',
+  // Compás 3 (D7): respuesta brillante
+  'A4', 'C5', 'D5', 'Fs5', 'E5', 'D5',
+  // Compás 4 (D7)
+  'C5', null, 'A4', 'Fs4', 'A4', 'C5',
+  // Compás 5 (D7): fraseo llanero sincopado
+  'D5', 'C5', 'A4', 'Fs4', 'A4', 'D5',
+  // Compás 6 (D7)
+  'Fs5', null, 'E5', 'D5', 'C5', 'A4',
+  // Compás 7 (G): resolución festiva
+  'B4', 'D5', 'G5', null, 'D5', 'B4',
+  // Compás 8 (G7): subida hacia el coro
+  'G4', 'B4', 'D5', 'E5', 'F5', 'D5',
+
+  // Compás 9 (C): ¡Coro luminoso estilo joropo sabanero!
+  'E5', null, 'G5', 'E5', 'C5', 'E5',
+  // Compás 10 (C)
+  'G5', 'A5', 'G5', 'E5', 'C5', null,
+  // Compás 11 (G)
+  'D5', null, 'G5', 'D5', 'B4', 'D5',
+  // Compás 12 (Em)
+  'E5', 'G5', 'E5', 'B4', 'G4', null,
+  // Compás 13 (Am7): floreo ascendente
+  'C5', 'E5', 'G5', 'E5', 'C5', 'A4',
+  // Compás 14 (D7): tensión cadencial
+  'D5', 'Fs5', 'A5', 'Fs5', 'D5', 'C5',
+  // Compás 15 (G): cierre triunfal
+  'B4', 'D5', 'G5', 'D5', 'B4', 'G4',
+  // Compás 16 (G): respiro + llamada de regreso
+  'G4', null, 'B4', 'D5', null, null,
 ];
 
 class SoundEngine {
@@ -205,15 +233,15 @@ class SoundEngine {
   }
 
   getStepDurationSec() {
+    // Tempo alegre de joropo llanero en 3/4 (corcheas ágiles)
     const bpm =
       this.musicMood === 'menu'
-        ? 106
+        ? 144
         : this.musicMood === 'urgent'
-          ? 136
+          ? 182
           : this.musicMood === 'blackout'
-            ? 112
-            : 122;
-    // Cada paso = 1 corchea (medio tiempo)
+            ? 148
+            : 164;
     return 60 / bpm / 2;
   }
 
@@ -223,45 +251,52 @@ class SoundEngine {
     while (this.nextStepTime < this.ctx.currentTime + lookahead) {
       this.playMusicStep(this.currentStep, this.nextStepTime);
       const dur = this.getStepDurationSec();
-      // Leve swing criollo en corcheas pares/impares
-      const swing = this.currentStep % 2 === 0 ? 1.07 : 0.93;
-      this.nextStepTime += dur * swing;
-      this.currentStep = (this.currentStep + 1) % 64;
+      this.nextStepTime += dur;
+      this.currentStep = (this.currentStep + 1) % 96;
     }
   }
 
   playMusicStep(stepIdx, time) {
-    const bar = Math.floor(stepIdx / 8);
-    const beatStep = stepIdx % 8; // 0..7 dentro del compás
+    // 6 corcheas por compás (3/4 + hemiolia 6/8 típica del joropo venezolano)
+    const bar = Math.floor(stepIdx / 6);
+    const beatStep = stepIdx % 6; // 0..5
     const chord = CHORD_PROGRESSION[bar];
     if (!chord) return;
 
-    // 1. Maraca venezolana continua (acentos criollos en 0, 2, 4, 6)
-    const maracaAccent = beatStep % 2 === 0 ? 0.055 : 0.028;
-    this.playMaraca(time, maracaAccent);
+    // 1. Maracas llaneras: corridito 6/8 con "escobillao" acentuado en 2 y 5
+    const maracaGain = beatStep === 2 || beatStep === 5 ? 0.075 : beatStep === 0 || beatStep === 3 ? 0.042 : 0.025;
+    this.playMaraca(time, maracaGain);
 
-    // 2. Bajo acústico cálido (sincopado: tiempo 0, 3 y 6)
+    // 2. Bajo llanero (hemiolia clásica: tónica en 0, quinta en 2 y 4!)
     if (beatStep === 0) {
-      this.playBassNote(NOTE_FREQ[chord.bass], time, 0.28, 0.28);
-    } else if (beatStep === 3) {
-      this.playBassNote(NOTE_FREQ[chord.bass5], time, 0.22, 0.2);
-    } else if (beatStep === 6) {
-      this.playBassNote(NOTE_FREQ[chord.bass5], time, 0.16, 0.18);
+      this.playBassNote(NOTE_FREQ[chord.bass], time, 0.24, 0.3);
+    } else if (beatStep === 2) {
+      this.playBassNote(NOTE_FREQ[chord.bass5], time, 0.18, 0.22);
+    } else if (beatStep === 4) {
+      this.playBassNote(NOTE_FREQ[chord.bass5], time, 0.19, 0.25);
     }
 
-    // 3. Cuatro venezolano (rasgueo + chasquido/frenado en 2 y 6!)
-    if (beatStep === 0 || beatStep === 3 || beatStep === 5) {
-      const up = beatStep === 3;
-      this.playCuatroStrum(chord.notes, time, up, 0.085);
-    } else if (beatStep === 2 || beatStep === 6) {
-      this.playCuatroChasquido(time, 0.09);
+    // 3. Cuatro Llanero en 3/4: abajo(0) - arriba(1) - TRANCADO(2) - abajo(3) - arriba(4) - TRANCADO(5)
+    if (beatStep === 0 || beatStep === 3) {
+      this.playCuatroStrum(chord.notes, time, false, 0.095);
+    } else if (beatStep === 1 || beatStep === 4) {
+      this.playCuatroStrum(chord.notes, time, true, 0.068);
+    } else {
+      // El golpe seco "trancao" característico del joropo!
+      this.playCuatroChasquido(time, 0.115);
     }
 
-    // 4. Melodía alegre (más presente durante el juego, más sutil en menú)
+    // 4. Bordoneo / arpegio continuo del Arpa Llanera al fondo
+    const arpNote = chord.arp[beatStep];
+    if (arpNote && NOTE_FREQ[arpNote]) {
+      this.playHarpPluck(NOTE_FREQ[arpNote], time, 0.28, 0.055);
+    }
+
+    // 5. Melodía principal brillante de Arpa Llanera
     const noteName = MELODY_STEPS[stepIdx];
     if (noteName && NOTE_FREQ[noteName]) {
-      const gain = this.musicMood === 'menu' ? 0.08 : 0.12;
-      this.playMelodyPluck(NOTE_FREQ[noteName], time, 0.24, gain);
+      const leadGain = this.musicMood === 'menu' ? 0.11 : 0.155;
+      this.playHarpPluck(NOTE_FREQ[noteName], time, 0.34, leadGain, true);
     }
   }
 
@@ -350,33 +385,41 @@ class SoundEngine {
     src.stop(time + 0.06);
   }
 
-  playMelodyPluck(freq, time, duration, gainVal) {
+  playHarpPluck(freq, time, duration, gainVal, bright = false) {
+    // Timbre perlado de Arpa Llanera: fundamental cálida + armónico de cuerda nylon con caída rápida de brillo
     const ctx = this.ctx;
     const osc = ctx.createOscillator();
     const harm = ctx.createOscillator();
+    const bodyFilter = ctx.createBiquadFilter();
     const g = ctx.createGain();
 
-    osc.type = 'sine';
-    harm.type = 'triangle';
+    osc.type = 'triangle';
+    harm.type = 'sine';
     osc.frequency.setValueAtTime(freq, time);
     harm.frequency.setValueAtTime(freq * 2, time);
 
     const harmGain = ctx.createGain();
-    harmGain.gain.value = 0.22;
+    harmGain.gain.setValueAtTime(bright ? 0.35 : 0.18, time);
+    harmGain.gain.exponentialRampToValueAtTime(0.01, time + duration * 0.65);
+
+    bodyFilter.type = 'lowpass';
+    bodyFilter.frequency.setValueAtTime(bright ? 4600 : 2800, time);
+    bodyFilter.frequency.exponentialRampToValueAtTime(950, time + duration);
 
     g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(gainVal, time + 0.01);
+    g.gain.linearRampToValueAtTime(gainVal, time + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
 
-    osc.connect(g);
+    osc.connect(bodyFilter);
     harm.connect(harmGain);
-    harmGain.connect(g);
+    harmGain.connect(bodyFilter);
+    bodyFilter.connect(g);
     g.connect(this.musicFilter);
 
     osc.start(time);
     harm.start(time);
-    osc.stop(time + duration + 0.02);
-    harm.stop(time + duration + 0.02);
+    osc.stop(time + duration + 0.03);
+    harm.stop(time + duration + 0.03);
   }
 
   // ==================== EFECTOS DE SONIDO (SFX) ====================
