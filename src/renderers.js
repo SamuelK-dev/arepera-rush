@@ -1,3 +1,12 @@
+const HD_RECIPE_SPRITES = {
+  'carne,quesoAmarillo': { src: './assets/arepa-pelua.webp', alt: 'Arepa Pelúa' },
+  'caraotas,quesoBlanco': { src: './assets/arepa-domino.webp', alt: 'Arepa Dominó' },
+  'aguacate,pollo': { src: './assets/arepa-reina.webp', alt: 'Arepa Reina Pepiada' },
+  'pollo,quesoAmarillo': { src: './assets/arepa-catira.webp', alt: 'Arepa Catira' },
+  'aguacate,pollo,quesoAmarillo': { src: './assets/arepa-sifrina.webp', alt: 'Arepa Sifrina' },
+  'caraotas,carne,quesoBlanco,tajadas': { src: './assets/arepa-pabellon.webp', alt: 'Arepa Pabellón' },
+};
+
 export function renderArepaSVG(ingredients = [], state = 'ready', size = 86) {
   const has = (id) => ingredients.includes(id);
 
@@ -13,18 +22,13 @@ export function renderArepaSVG(ingredients = [], state = 'ready', size = 86) {
     return `<img src="./assets/arepa-dorada.webp" width="${size}" height="${Math.round(size * 0.76)}" class="sprite-img arepa-sprite" alt="Arepa dorada" draggable="false" />`;
   }
 
-  // Si es exactamente un Pabellón (con o sin guasacaca), lucir la ilustración HD de Pabellón
-  const baseIngs = ingredients.filter((id) => id !== 'guasacaca').sort();
-  if (
-    baseIngs.length === 4 &&
-    baseIngs[0] === 'caraotas' &&
-    baseIngs[1] === 'carne' &&
-    baseIngs[2] === 'quesoBlanco' &&
-    baseIngs[3] === 'tajadas'
-  ) {
+  // Si coincide con cualquiera de las 6 clásicas (con o sin guasacaca), lucir su ilustración 2.5D HD
+  const recipeKey = ingredients.filter((id) => id !== 'guasacaca').sort().join(',');
+  const hdSprite = HD_RECIPE_SPRITES[recipeKey];
+  if (hdSprite) {
     return `
       <div class="hd-arepa-wrap" style="width:${size}px;height:${Math.round(size * 0.78)}px;">
-        <img src="./assets/arepa-pabellon.webp" class="sprite-img arepa-sprite" alt="Arepa Pabellón" draggable="false" />
+        <img src="${hdSprite.src}" class="sprite-img arepa-sprite" alt="${hdSprite.alt}" draggable="false" />
         ${has('guasacaca') ? '<span class="guasacaca-badge" title="Con Guasacaca">🥑</span>' : ''}
       </div>`;
   }
@@ -136,17 +140,8 @@ export function renderArepaSVG(ingredients = [], state = 'ready', size = 86) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${layers.join('')}</svg>`;
 }
 
-export function renderMasaBowlSVG(size = 56) {
-  return `
-    <svg width="${size}" height="${size}" viewBox="0 0 80 64" aria-hidden="true">
-      <ellipse cx="40" cy="56" rx="28" ry="6" fill="rgba(0,0,0,0.2)"/>
-      <circle cx="31" cy="27" r="14" fill="#FBF4DE" stroke="#CEBB8E" stroke-width="2.2"/>
-      <circle cx="49" cy="28" r="13" fill="#F5E9C9" stroke="#CEBB8E" stroke-width="2.2"/>
-      <circle cx="40" cy="21" r="13.5" fill="#FFF9E8" stroke="#CEBB8E" stroke-width="2.2"/>
-      <path d="M10 30 Q14 56 40 56 Q66 56 70 30 Z" fill="#C7D2DF" stroke="#334155" stroke-width="2.6"/>
-      <ellipse cx="40" cy="30" rx="30" ry="7" fill="#E2E8F0" stroke="#334155" stroke-width="2.2"/>
-      <path d="M18 39 Q26 48 40 49" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.7"/>
-    </svg>`;
+export function renderMasaBowlSVG(size = 64) {
+  return `<img src="./assets/masa-bowl.webp" width="${size}" height="${Math.round(size * 0.82)}" class="sprite-img masa-sprite" alt="Bowl de masa" draggable="false" />`;
 }
 
 export function renderIngredientIcon(id, size = 34) {
@@ -209,21 +204,9 @@ export function renderIngredientIcon(id, size = 34) {
 
 export function renderDrinkSVG(id, size = 38) {
   if (id === 'malta') {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 44 44" aria-hidden="true">
-      <rect x="17" y="4" width="10" height="5" rx="1.5" fill="#F5B727"/>
-      <path d="M18 9 L26 9 L28 17 L30 22 L30 37 C30 39 28 40 26 40 L18 40 C16 40 14 39 14 37 L14 22 L16 17 Z" fill="#4A2112" stroke="#240F07" stroke-width="2"/>
-      <rect x="15" y="22" width="14" height="10" rx="1.5" fill="#D93829"/>
-      <rect x="16.5" y="24.5" width="11" height="5" rx="1" fill="#F5B727"/>
-    </svg>`;
+    return `<img src="./assets/drink-malta.webp" style="height:${size}px;width:auto;" class="sprite-img drink-sprite" alt="Malta Fría" draggable="false" />`;
   }
-  return `<svg width="${size}" height="${size}" viewBox="0 0 44 44" aria-hidden="true">
-    <path d="M12 12 L32 12 L29 39 L15 39 Z" fill="#B5631B" stroke="#6E390B" stroke-width="2"/>
-    <path d="M13.5 18 L30.5 18 L28.5 37 L15.5 37 Z" fill="#CE7A28"/>
-    <circle cx="29" cy="12" r="6" fill="#6BBF3B" stroke="#3C7D1A" stroke-width="1.8"/>
-    <circle cx="29" cy="12" r="3.5" fill="#C9F08B"/>
-    <rect x="17" y="19" width="5" height="5" rx="1" fill="#FFF8E7" opacity="0.65"/>
-    <rect x="23" y="24" width="4.5" height="4.5" rx="1" fill="#FFF8E7" opacity="0.55"/>
-  </svg>`;
+  return `<img src="./assets/drink-papelon.webp" style="height:${size}px;width:auto;" class="sprite-img drink-sprite" alt="Papelón con Limón" draggable="false" />`;
 }
 
 export function renderCustomerAvatar(customer, mood = 'happy', width = 104, height = 114) {

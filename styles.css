@@ -611,6 +611,11 @@ body[data-theme='neon'] .window-stage {
   pointer-events: none;
 }
 
+.drink-sprite,
+.masa-sprite {
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.25));
+}
+
 .arepa-sprite {
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
 }
@@ -2291,14 +2296,16 @@ body[data-theme='neon'] .window-stage {
   }
 
   .order-drink-badge {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 9px;
   }
 
-  .order-drink-badge svg {
-    width: 26px;
-    height: 26px;
+  .order-drink-badge svg,
+  .order-drink-badge img {
+    height: 26px !important;
+    width: auto !important;
+    max-width: 26px;
   }
 
   .drink-check {
@@ -2487,9 +2494,10 @@ body[data-theme='neon'] .window-stage {
     min-height: 54px;
   }
 
-  .board-arepa-slot svg {
-    width: 66px;
-    height: 66px;
+  .board-arepa-slot svg,
+  .board-arepa-slot .hd-arepa-wrap {
+    width: 68px !important;
+    height: 56px !important;
   }
 
   .slot-placeholder {
@@ -2514,9 +2522,11 @@ body[data-theme='neon'] .window-stage {
     padding: 3px;
   }
 
-  .coaster-slot svg {
-    width: 30px;
-    height: 30px;
+  .coaster-slot svg,
+  .coaster-slot img {
+    height: 30px !important;
+    width: auto !important;
+    max-width: 34px;
   }
 
   .slot-placeholder-sm {
@@ -2586,9 +2596,11 @@ body[data-theme='neon'] .window-stage {
     justify-content: center;
   }
 
-  .drink-btn svg {
-    width: 24px;
-    height: 24px;
+  .drink-btn svg,
+  .drink-btn img {
+    height: 24px !important;
+    width: auto !important;
+    max-width: 26px;
   }
 
   .drink-label strong {
