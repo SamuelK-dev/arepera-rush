@@ -625,7 +625,7 @@ body[data-theme='neon'] .screen-home {
   position: absolute;
   top: 6px;
   left: 12px;
-  z-index: 6;
+  z-index: 3;
   width: 158px;
   pointer-events: none;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
