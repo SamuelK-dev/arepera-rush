@@ -509,6 +509,9 @@ export const THEMES = [
 export function matchRecipeName(ingredientsSet) {
   const arr = [...ingredientsSet].filter((id) => id !== 'guasacaca').sort();
   if (arr.length === 0) return 'Arepa Sola';
+  if (arr.length === BASE_FILLING_IDS.length) {
+    return ingredientsSet.has('guasacaca') ? 'Full Equipo + Guasacaca 🔥' : 'Full Equipo 🔥';
+  }
   const known = findKnownName(arr);
   if (known) {
     return ingredientsSet.has('guasacaca') ? `${known} + Guasacaca` : known;
