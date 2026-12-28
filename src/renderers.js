@@ -26,6 +26,11 @@ const HD_RECIPE_SPRITES = {
   'aguacate,pollo,quesoBlanco': { src: './assets/arepa-pollo-aguacate-qblanco.webp', alt: 'Arepa Pollo, Aguacate y Queso Blanco' },
   'aguacate,quesoBlanco': { src: './assets/arepa-aguacate-qblanco.webp', alt: 'Arepa Aguacate con Queso Blanco' },
   'aguacate,quesoAmarillo': { src: './assets/arepa-aguacate-qamarillo.webp', alt: 'Arepa Aguacate con Queso Amarillo' },
+  'aguacate,carne': { src: './assets/arepa-carne-aguacate.webp', alt: 'Arepa Carne con Aguacate' },
+  'caraotas,carne': { src: './assets/arepa-carne-caraotas.webp', alt: 'Arepa Carne con Caraotas' },
+  'caraotas,pollo': { src: './assets/arepa-pollo-caraotas.webp', alt: 'Arepa Pollo con Caraotas' },
+  'pollo,tajadas': { src: './assets/arepa-pollo-tajadas.webp', alt: 'Arepa Pollo con Tajadas' },
+  'caraotas,quesoAmarillo': { src: './assets/arepa-caraotas-qamarillo.webp', alt: 'Arepa Caraotas con Queso Amarillo' },
   'aguacate,caraotas,carne,pollo,quesoAmarillo,quesoBlanco,tajadas': { src: './assets/arepa-full-equipo.webp', alt: 'Arepa Full Equipo (7 Rellenos)' },
 };
 

@@ -3,19 +3,19 @@
 ## Arte & Pulido Visual
 - [x] 8/8 iconos de ingredientes en 2.5D HD WebP (`carne, pollo, quesoAmarillo, quesoBlanco, aguacate, caraotas, tajadas, guasacaca`).
 - [x] 7/7 personajes venezolanos en 2.5D HD WebP (`pana, oficinista, rumbero, maracucho, influencer, delivery, vivo`).
-- [x] Tequeños, Malta, Papelón, Bowl de Masa, Budare, 3 escenarios y **25 arepas HD** (abierta, 7/7 "Solo X", 6/6 clásicas, 10 mezcladas y **Full Equipo 7 ingredientes**).
+- [x] Tequeños, Malta, Papelón, Bowl de Masa, Budare, 3 escenarios y **30 arepas HD** (abierta, 7/7 "Solo X", 6/6 clásicas, 15 mezcladas y **Full Equipo 7 ingredientes**).
 - [x] **Arepas "Solo X" en 2.5D HD (7/7 completas):** `carne`, `pollo`, `queso-amarillo`, `queso-blanco`, `aguacate`, `caraotas`, `tajadas`.
-- [x] **Arepas mezcladas principales en 2.5D HD (100% de `NAMED_COMBOS` + Queso y Aguacate + Full Equipo 7/7):** `mixta`, `tajada-queso`, `carne-qblanco`, `pollo-qblanco`, `carne-tajadas`, `caraotas-tajadas`, `mixta-queso`, `pollo-aguacate-qblanco`, `aguacate-qblanco`, `aguacate-qamarillo`, `full-equipo`.
-- [ ] **Combinatoria completa de arepas en 2.5D HD** (`2^7 - 1 = 127` combinaciones de los 7 rellenos base; `guasacaca` va como badge encima). **Progreso: 24/127 listas — faltan 103.**
+- [x] **Arepas mezcladas principales en 2.5D HD (100% de `NAMED_COMBOS` + 17/21 pares + Full Equipo 7/7):** `mixta`, `tajada-queso`, `carne-qblanco`, `pollo-qblanco`, `carne-tajadas`, `caraotas-tajadas`, `mixta-queso`, `pollo-aguacate-qblanco`, `aguacate-qblanco`, `aguacate-qamarillo`, `carne-aguacate`, `carne-caraotas`, `pollo-caraotas`, `pollo-tajadas`, `caraotas-qamarillo`, `full-equipo`.
+- [ ] **Combinatoria completa de arepas en 2.5D HD** (`2^7 - 1 = 127` combinaciones de los 7 rellenos base; `guasacaca` va como badge encima). **Progreso: 29/127 listas — faltan 98.**
 
-### Prioridad Alta · Todos los ingredientes (1/1 ✅) y Pares de 2 ingredientes (12/21 · faltan 9)
+### Prioridad Alta · Todos los ingredientes (1/1 ✅) y Pares de 2 ingredientes (17/21 · faltan 4)
 - [x] **Todos los 7 ingredientes ("Full Equipo / Mundial"):** Carne + Pollo + Q. Amarillo + Q. Blanco + Aguacate + Caraotas + Tajadas (`aguacate,caraotas,carne,pollo,quesoAmarillo,quesoBlanco,tajadas`)
-- [ ] Carne + Aguacate (`aguacate,carne`)
-- [ ] Carne + Caraotas (`caraotas,carne`)
-- [ ] Pollo + Caraotas (`caraotas,pollo`)
-- [ ] Pollo + Tajadas (`pollo,tajadas`)
+- [x] Carne + Aguacate (`aguacate,carne`)
+- [x] Carne + Caraotas (`caraotas,carne`)
+- [x] Pollo + Caraotas (`caraotas,pollo`)
+- [x] Pollo + Tajadas (`pollo,tajadas`)
 - [ ] Q. Amarillo + Q. Blanco ("Doble Queso") (`quesoAmarillo,quesoBlanco`)
-- [ ] Q. Amarillo + Caraotas (`caraotas,quesoAmarillo`)
+- [x] Q. Amarillo + Caraotas (`caraotas,quesoAmarillo`)
 - [ ] Q. Amarillo + Tajadas (`quesoAmarillo,tajadas`)
 - [ ] Aguacate + Caraotas (`aguacate,caraotas`)
 - [ ] Aguacate + Tajadas (`aguacate,tajadas`)
