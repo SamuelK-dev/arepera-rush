@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arepera-rush-cache-v3';
+const CACHE_NAME = 'arepera-rush-cache-v4';
 
 const CORE_ASSETS = [
   './',

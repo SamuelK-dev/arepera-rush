@@ -85,14 +85,36 @@
           </button>
         </div>
 
-        <div class="home-actions home-actions-phase2">
-          <button id="btn-open-shop" class="btn-tile" type="button">🛒 Tienda</button>
-          <button id="btn-open-album" class="btn-tile" type="button">🃏 <span id="home-album-count">0/14</span></button>
-          <button id="btn-open-cities" class="btn-tile" type="button">🏆 Ciudades</button>
-          <button id="btn-open-recipes" class="btn-tile btn-icon-only" type="button" title="Recetario" aria-label="Recetario">📖</button>
-          <button id="btn-open-tutorial" class="btn-tile btn-icon-only" type="button" title="Tutorial" aria-label="Tutorial">🎓</button>
-          <button id="btn-home-music" class="btn-tile btn-icon-only" type="button" title="Música de fondo" aria-label="Activar o silenciar música">🎵</button>
-          <button id="btn-home-mute" class="btn-tile btn-icon-only" type="button" title="Efectos de sonido" aria-label="Silenciar efectos">🔊</button>
+        <button id="btn-open-cities" class="btn-tile btn-cities-bar" type="button">
+          <span class="btn-cities-left">🏆 <strong>Guerra de Ciudades</strong></span>
+          <span class="btn-cities-sub">Ver ranking semanal →</span>
+        </button>
+
+        <div class="home-actions-grid">
+          <button id="btn-open-shop" class="btn-tile home-menu-btn" type="button">
+            <span class="menu-btn-top"><span class="menu-btn-ico">🛒</span><strong>Tienda</strong></span>
+            <span class="menu-btn-desc">Mejoras, temas y VIP</span>
+          </button>
+          <button id="btn-open-recipes" class="btn-tile home-menu-btn" type="button">
+            <span class="menu-btn-top"><span class="menu-btn-ico">📖</span><strong>Recetario</strong></span>
+            <span class="menu-btn-desc">Arepas clásicas</span>
+          </button>
+          <button id="btn-open-album" class="btn-tile home-menu-btn" type="button">
+            <span class="menu-btn-top"><span class="menu-btn-ico">🃏</span><strong>Glosario</strong></span>
+            <span class="menu-btn-desc">Cartas <span id="home-album-count">0/14</span></span>
+          </button>
+          <button id="btn-open-tutorial" class="btn-tile home-menu-btn" type="button">
+            <span class="menu-btn-top"><span class="menu-btn-ico">🎓</span><strong>Tutorial</strong></span>
+            <span class="menu-btn-desc">Cómo jugar</span>
+          </button>
+          <button id="btn-home-music" class="btn-tile home-menu-btn" type="button" aria-label="Activar o silenciar música">
+            <span class="menu-btn-top"><span id="home-music-icon" class="menu-btn-ico">🎵</span><strong>Música</strong></span>
+            <span id="home-music-sub" class="menu-btn-desc">Joropo activo</span>
+          </button>
+          <button id="btn-home-mute" class="btn-tile home-menu-btn" type="button" aria-label="Configurar sonido y volumen">
+            <span class="menu-btn-top"><span id="home-mute-icon" class="menu-btn-ico">🔊</span><strong>Sonido</strong></span>
+            <span id="home-mute-sub" class="menu-btn-desc">Volumen 85%</span>
+          </button>
         </div>
 
         <button id="btn-install-pwa" class="btn-install-pwa" type="button" hidden>📲 Instalar Arepera Rush en tu teléfono</button>
@@ -397,7 +419,7 @@
     <div id="modal-album" class="modal-backdrop" hidden>
       <div class="modal-sheet modal-sheet-wide">
         <div class="modal-header">
-          <h2>🃏 Sabores de Venezuela</h2>
+          <h2>🃏 Glosario · Sabores de Venezuela</h2>
           <span class="wallet-pill" id="album-progress-pill">0 / 14</span>
           <button class="modal-close" data-close-modal type="button" aria-label="Cerrar">✕</button>
         </div>

@@ -73,6 +73,10 @@ const el = {
   btnOpenRecipes: document.getElementById('btn-open-recipes'),
   btnHomeMusic: document.getElementById('btn-home-music'),
   btnHomeMute: document.getElementById('btn-home-mute'),
+  homeMusicIcon: document.getElementById('home-music-icon'),
+  homeMusicSub: document.getElementById('home-music-sub'),
+  homeMuteIcon: document.getElementById('home-mute-icon'),
+  homeMuteSub: document.getElementById('home-mute-sub'),
 
   hudCity: document.getElementById('hud-city'),
   hudTimerBox: document.getElementById('hud-timer-box'),
@@ -315,16 +319,18 @@ function updateMuteButtons() {
   const musicOff = Boolean(progress.musicMuted) || (progress.musicVolume ?? 0.85) <= 0;
 
   const icon = sfxOff && musicOff ? '🔇' : '🔊';
-  el.btnHomeMute.textContent = icon;
   el.btnGameMute.textContent = icon;
+  if (el.homeMuteIcon) el.homeMuteIcon.textContent = icon;
 
-  el.btnHomeMusic.textContent = '🎵';
   el.btnGameMusic.textContent = '🎵';
+  if (el.homeMusicIcon) el.homeMusicIcon.textContent = musicOff ? '🔇' : '🎵';
   el.btnHomeMusic.classList.toggle('btn-music-off', musicOff);
   el.btnGameMusic.classList.toggle('btn-music-off', musicOff);
 
   const mPct = musicOff ? 0 : Math.round((progress.musicVolume ?? 0.85) * 100);
   const sPct = sfxOff ? 0 : Math.round((progress.sfxVolume ?? 0.85) * 100);
+  if (el.homeMusicSub) el.homeMusicSub.textContent = musicOff ? 'Silenciada' : `Activa (${mPct}%)`;
+  if (el.homeMuteSub) el.homeMuteSub.textContent = sfxOff ? 'Silenciado' : `Volumen ${sPct}%`;
   el.sliderMusic.value = String(mPct);
   el.sliderSfx.value = String(sPct);
   el.labelMusicVol.textContent = `${mPct}%`;
